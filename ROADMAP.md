@@ -5,10 +5,12 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | Order | Increment | Exit evidence |
 |---|---|---|
 | 1 | SQLite FTS5 and bundled wheel acceptance | 93 tests passed on Linux from source and installed wheel; see [HANDOFF](HANDOFF.md). No claim for other platforms. |
-| 2 | Interchangeable embedding providers for public defensive references | Explicit local opt-in, validated vector shape and model identity, bounded queries, deterministic fake-provider tests. SDK verified; real encoder evaluation pending. No remote calls by default. |
+| 2 | Interchangeable embedding providers for public defensive references | Explicit local opt-in, validated vector shape and model identity, bounded queries, deterministic fake-provider tests. SDK verified; first BGE-small evaluation recorded. No remote calls by default. |
 | 2b | Persistent embedding cache and incremental rebuild | SQLite reuse across restarts; changes to the embedding input or model re-encode only affected entries. Verified with fixture provider. |
 | 3 | Hybrid Search | Fusion over lexical and semantic ranks; deterministic ties, consistent filters, no silent fallback, stable legacy lexical API. SDK verified with fixture encoder; full-record compatibility is enforced across branches. |
 | 3b | Shared offline catalog selection | CWE/OWASP defaults; configured local CAPEC/ATT&CK use the same lexical and semantic projections. Native advisories remain separate. |
-| 4 | Optional read-only REST and MCP | Same SDK semantics; local REST and optional MCP stdio verified. Public deployment and authentication are separate work. |
+| 4 | Optional read-only REST and MCP | Same SDK semantics; local REST and optional MCP stdio verified. Launcher lookup and lexical retrieval now share the configured database; no silent fallback. Public deployment and authentication are separate work. |
 | 5 | Benchmarks | Initial BGE-small CPU baseline recorded for lexical/semantic/hybrid relevance and latency; broader judgments, memory and concurrency still pending. |
 | 6 | Consumer integration | Targeted CWE parity verified with/without the installed SDK in both consumers. Full-product packaging and other providers remain pending; do not remove duplicate implementations before parity and rollback. |
+
+| 7 | Consistency and scale hardening | Strict hybrid corpus-generation agreement, bounded response budgets, concurrent refresh/read tests and representative load measurements. |

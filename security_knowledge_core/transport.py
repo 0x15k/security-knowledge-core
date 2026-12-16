@@ -9,6 +9,7 @@ import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 from .contracts import KnowledgeProvider, ReferenceQuery
+from .graph import SQLiteGraphReader
 from .registry import NAMESPACES, build_registry
 from .search import ReferenceSearch, SQLiteReferenceSearch
 
@@ -26,7 +27,11 @@ class ReferenceReadService:
         self._search = {"lexical": lexical, "semantic": semantic, "hybrid": hybrid}
 
     def lookup(self, identifier: str) -> dict:
-        return self._registry.lookup(ReferenceQuery(identifier=identifier)).model_dump(mode="json")
+        query = ReferenceQuery(identifier=identifier)
+        try:
+            return self._registry.lookup(query).model_dump(mode="json")
+        except (OSError, sqlite3.Error) as exc:
+            raise SearchUnavailable("reference store unavailable") from exc
 
     def search(self, query: str, *, mode: str = "lexical", source_id: str | None = None,
                limit: int = 20) -> dict:
@@ -143,13 +148,21 @@ def make_mcp_server(service: ReferenceReadService):
     return server
 
 
+def build_read_service(db: Path | None = None) -> ReferenceReadService:
+    """Use one configured corpus for both lookup and lexical search."""
+    if db is None:
+        return ReferenceReadService(build_registry())
+    path = Path(db).resolve()
+    return ReferenceReadService(SQLiteGraphReader(path), lexical=SQLiteReferenceSearch(path))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("transport", choices=("rest", "mcp"))
     parser.add_argument("--db", type=Path, help="operator-configured local SQLite graph")
     parser.add_argument("--port", type=int, default=8765, help="loopback REST port")
     args = parser.parse_args(argv)
-    service = ReferenceReadService(build_registry(), lexical=SQLiteReferenceSearch(args.db) if args.db else None)
+    service = build_read_service(args.db)
     if args.transport == "mcp":
         make_mcp_server(service).run(transport="stdio")
     else:

@@ -52,3 +52,7 @@ The context_graph module composes GraphStore and ObservationStore without joinin
 ## Lexical search
 
 ReferenceSearch separates retrieval from graph storage. The local FTS5 adapter queries a transactionally maintained derived index in the graph database (schema v2). Migration backfills v1 reference records. Search is bounded, read-only and does not interpret caller-supplied FTS operators. Semantic retrieval and distributed search are not implemented.
+
+## Read-only transport composition
+
+SQLiteGraphReader shares lookup and neighbor implementations with SQLiteGraphStore but opens an existing file in read-only mode and never initializes or migrates it. A configured REST/MCP database is authoritative for both identifier lookup and lexical search; bundled lookup is only selected when no database is configured. Unavailable database operations are reported explicitly. This avoids mixing bundled and refreshed catalog content, but does not guarantee consistency between separate requests during a refresh.

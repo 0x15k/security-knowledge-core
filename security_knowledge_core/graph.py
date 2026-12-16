@@ -55,7 +55,43 @@ def canonical_id(identifier: str) -> str:
     return identifier
 
 
-class SQLiteGraphStore:
+class SQLiteGraphReader:
+    """Read-only reference access; never creates or migrates a database."""
+
+    def __init__(self, path: Path):
+        self.path = Path(path).resolve()
+
+    def _connect(self):
+        return sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=5)
+
+    def lookup(self, query):
+        identifier = query.identifier
+        source_id = NAMESPACES.get(identifier.split("-", 1)[0])
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN")
+            row = db.execute("SELECT payload FROM records WHERE identifier=?", (identifier,)).fetchone()
+            if row:
+                return ReferenceFound(record=KnowledgeRecord.model_validate_json(row[0]))
+            present = db.execute("SELECT 1 FROM sources WHERE source_id=?", (source_id,)).fetchone()
+        return ReferenceMiss(identifier=identifier, status="not_found" if present else "source_unavailable")
+
+    def neighbors(self, query, *, limit=100):
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise ValueError("neighbor limit must be between 1 and 1000")
+        identifier = query.identifier
+        with closing(self._connect()) as db:
+            rows = db.execute("""SELECT e.start,e.end,e.relation,e.asserted_by,r.source_id,r.payload
+                FROM edges e JOIN records r ON r.identifier=e.asserted_by
+                WHERE e.start=? OR e.end=? ORDER BY e.start,e.end,e.relation,e.asserted_by LIMIT ?""",
+                (identifier, identifier, limit + 1)).fetchall()
+        return {"schema_version": "knowledge-graph-neighbors/v1", "identifier": identifier,
+                "truncated": len(rows) > limit, "assertions": [
+                    {"from": start, "to": end, "relation": relation, "asserted_by": asserted_by,
+                     "source_id": source_id, "source": KnowledgeRecord.model_validate_json(payload).source.model_dump(mode="json")}
+                    for start, end, relation, asserted_by, source_id, payload in rows[:limit]]}
+
+
+class SQLiteGraphStore(SQLiteGraphReader):
     """A rebuildable, source-partitioned reference index, not an evidence store."""
 
     def __init__(self, path: Path):
@@ -103,29 +139,3 @@ class SQLiteGraphStore:
             if not count:
                 raise ValueError("refusing empty source replacement")
         return count
-
-    def lookup(self, query):
-        identifier = query.identifier
-        source_id = NAMESPACES.get(identifier.split("-", 1)[0])
-        with closing(self._connect()) as db, db:
-            db.execute("BEGIN")
-            row = db.execute("SELECT payload FROM records WHERE identifier=?", (identifier,)).fetchone()
-            if row:
-                return ReferenceFound(record=KnowledgeRecord.model_validate_json(row[0]))
-            present = db.execute("SELECT 1 FROM sources WHERE source_id=?", (source_id,)).fetchone()
-        return ReferenceMiss(identifier=identifier, status="not_found" if present else "source_unavailable")
-
-    def neighbors(self, query, *, limit=100):
-        if type(limit) is not int or not 1 <= limit <= 1000:
-            raise ValueError("neighbor limit must be between 1 and 1000")
-        identifier = query.identifier
-        with closing(self._connect()) as db:
-            rows = db.execute("""SELECT e.start,e.end,e.relation,e.asserted_by,r.source_id,r.payload
-                FROM edges e JOIN records r ON r.identifier=e.asserted_by
-                WHERE e.start=? OR e.end=? ORDER BY e.start,e.end,e.relation,e.asserted_by LIMIT ?""",
-                (identifier, identifier, limit + 1)).fetchall()
-        return {"schema_version": "knowledge-graph-neighbors/v1", "identifier": identifier,
-                "truncated": len(rows) > limit, "assertions": [
-                    {"from": start, "to": end, "relation": relation, "asserted_by": asserted_by,
-                     "source_id": source_id, "source": KnowledgeRecord.model_validate_json(payload).source.model_dump(mode="json")}
-                    for start, end, relation, asserted_by, source_id, payload in rows[:limit]]}
