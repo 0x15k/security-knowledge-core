@@ -9,6 +9,7 @@ from .contracts import ReferenceQuery
 from .cve import CveDirectoryProvider, vulnerability_references
 from .cwe import CweSnapshotProvider
 from .kev import CVE_PATTERN, KevProvider
+from .osv_aliases import OsvAliasProvider
 
 MAX_CWES = 256
 
@@ -48,13 +49,14 @@ def weakness_ids(result):
 
 
 def vulnerability_profile(identifier, *, cve, kev, cwe, online=False,
-                          nvd_lookup=nvd.lookup, epss_lookup=epss.lookup):
+                          nvd_lookup=nvd.lookup, epss_lookup=epss.lookup, osv=None):
     if not isinstance(identifier, str) or not re.fullmatch(CVE_PATTERN, identifier):
         raise ValueError("expected CVE identifier")
     result = vulnerability_references(identifier, cve=cve, kev=kev)
     result["schema_version"] = "knowledge-vulnerability-profile/v1"
     for name, lookup in (("nvd", nvd_lookup), ("epss", epss_lookup)):
         result[name] = lookup(identifier) if online else {"status": "not_requested"}
+    result["osv"] = osv.lookup(identifier) if osv is not None else {"status": "not_requested"}
     links = weakness_ids(result)
     result["cwe_relationships"] = [{"identifier": key, "source_id": source} for key, source in links]
     result["cwe"] = [cwe.lookup(ReferenceQuery(identifier=key)).model_dump(mode="json")
@@ -69,16 +71,18 @@ def main(argv=None):
     parser.add_argument("--revision")
     parser.add_argument("--kev", type=Path, required=True)
     parser.add_argument("--cwe", type=Path)
+    parser.add_argument("--osv-records", type=Path, help="Local array of public OSV records")
     parser.add_argument("--online", action="store_true", help="Query public CVE ID at NVD and FIRST")
     args = parser.parse_args(argv)
     try:
         result = vulnerability_profile(args.identifier,
             cve=CveDirectoryProvider(args.cve_root, revision=args.revision),
-            kev=KevProvider(args.kev), cwe=CweSnapshotProvider(args.cwe), online=args.online)
+            kev=KevProvider(args.kev), cwe=CweSnapshotProvider(args.cwe), online=args.online,
+            osv=OsvAliasProvider(args.osv_records) if args.osv_records else None)
     except ValueError as exc:
         parser.error(str(exc))
     print(json.dumps(result, sort_keys=True, ensure_ascii=False))
-    sources = [result[key] for key in ("cve", "kev", "nvd", "epss")] + result["cwe"]
+    sources = [result[key] for key in ("cve", "kev", "nvd", "epss", "osv")] + result["cwe"]
     return 2 if any(source["status"] == "source_unavailable" for source in sources) else 0
 
 
