@@ -12,5 +12,4 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | 4 | Optional read-only REST and MCP | Same SDK semantics; local REST and optional MCP stdio verified. Launcher lookup and lexical retrieval now share the configured database; no silent fallback. Public deployment and authentication are separate work. |
 | 5 | Benchmarks | Initial BGE-small CPU baseline recorded for lexical/semantic/hybrid relevance and latency; broader judgments, memory and concurrency still pending. |
 | 6 | Consumer integration | Targeted CWE parity verified with/without the installed SDK in both consumers. Full-product packaging and other providers remain pending; do not remove duplicate implementations before parity and rollback. |
-
-| 7 | Consistency and scale hardening | Strict hybrid corpus-generation agreement, bounded response budgets, concurrent refresh/read tests and representative load measurements. |
+| 7 | Consistency and scale hardening | Strict hybrid corpus-generation agreement implemented and tested with concurrent WAL refresh. Remaining: efficient transactional manifests, bounded response budgets, broader concurrency and representative load measurements. |

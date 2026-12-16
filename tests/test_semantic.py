@@ -66,7 +66,7 @@ class SemanticSearchTests(unittest.TestCase):
             store.replace_source("owasp", self.rows[2:])
             lexical = SQLiteReferenceSearch(db)
             semantic = SemanticReferenceSearch(self.rows, self.provider)
-            hybrid = HybridReferenceSearch(lexical, semantic)
+            hybrid = HybridReferenceSearch(lexical, semantic, strict=False)
             result = hybrid.search("permissions", limit=2)
             hits = {h["record"]["identifier"]: h for h in result["hits"]}
             self.assertEqual(result["hits"][0]["record"]["identifier"], "MASWE-0001")
@@ -102,7 +102,7 @@ class SemanticSearchTests(unittest.TestCase):
             changed = stale.model_copy(update={"title": "Input validation legacy"})
             store.replace_source("cwe", [changed, valid])
             semantic = SemanticReferenceSearch([stale, valid], self.provider)
-            result = HybridReferenceSearch(SQLiteReferenceSearch(path), semantic).search("input validation")
+            result = HybridReferenceSearch(SQLiteReferenceSearch(path), semantic, strict=False).search("input validation")
             hits = {h["record"]["identifier"]: h for h in result["hits"]}
             self.assertIsNone(hits["CWE-284"]["lexical_rank"])
             self.assertIsNotNone(hits["CWE-20"]["lexical_rank"])

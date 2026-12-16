@@ -6,6 +6,7 @@ import sqlite3
 from typing import Protocol
 
 from .contracts import KnowledgeRecord
+from .corpus import corpus_manifest
 from .registry import NAMESPACES
 
 
@@ -30,6 +31,13 @@ class SQLiteReferenceSearch:
         self.path = Path(path)
 
     def search(self, query, *, source_id=None, limit=20):
+        return self._search(query, source_id=source_id, limit=limit, include_manifest=False)
+
+    def search_with_manifest(self, query, *, source_id=None, limit=20):
+        """Capture FTS results and complete selected corpus identity in one read transaction."""
+        return self._search(query, source_id=source_id, limit=limit, include_manifest=True)
+
+    def _search(self, query, *, source_id, limit, include_manifest):
         expression = match_expression(query)
         if source_id is not None and source_id not in NAMESPACES.values():
             raise ValueError("unknown reference source")
@@ -44,8 +52,21 @@ class SQLiteReferenceSearch:
             params.append(source_id)
         sql += " ORDER BY 2, r.identifier LIMIT ?"
         with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+            db.execute("BEGIN")
+            manifest = None
+            if include_manifest:
+                corpus_sql = "SELECT payload FROM records"
+                corpus_args = ()
+                if source_id is not None:
+                    corpus_sql += " WHERE source_id=?"
+                    corpus_args = (source_id,)
+                manifest = corpus_manifest(KnowledgeRecord.model_validate_json(payload)
+                                           for (payload,) in db.execute(corpus_sql, corpus_args))
             rows = db.execute(sql, (*params, limit + 1)).fetchall()
-        return {"schema_version": "knowledge-reference-search/v1", "query": query,
+        result = {"schema_version": "knowledge-reference-search/v1", "query": query,
                 "ranking": "bm25_lower_is_better", "truncated": len(rows) > limit,
                 "hits": [{"record": KnowledgeRecord.model_validate_json(payload).model_dump(mode="json"),
                           "score": score} for payload, score in rows[:limit]]}
+        if include_manifest:
+            result["corpus_manifest"] = manifest
+        return result

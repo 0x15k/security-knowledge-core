@@ -9,6 +9,7 @@ import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 from .contracts import KnowledgeProvider, ReferenceQuery
+from .corpus import CorpusMismatchError
 from .graph import SQLiteGraphReader
 from .registry import NAMESPACES, build_registry
 from .search import ReferenceSearch, SQLiteReferenceSearch
@@ -48,7 +49,7 @@ class ReferenceReadService:
             raise SearchUnavailable("requested search mode is not configured")
         try:
             return index.search(query, source_id=source_id, limit=limit)
-        except (OSError, sqlite3.Error) as exc:
+        except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
             raise SearchUnavailable("reference index unavailable") from exc
 
 

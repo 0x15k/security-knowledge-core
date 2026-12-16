@@ -56,3 +56,7 @@ ReferenceSearch separates retrieval from graph storage. The local FTS5 adapter q
 ## Read-only transport composition
 
 SQLiteGraphReader shares lookup and neighbor implementations with SQLiteGraphStore but opens an existing file in read-only mode and never initializes or migrates it. A configured REST/MCP database is authoritative for both identifier lookup and lexical search; bundled lookup is only selected when no database is configured. Unavailable database operations are reported explicitly. This avoids mixing bundled and refreshed catalog content, but does not guarantee consistency between separate requests during a refresh.
+
+## Strict hybrid snapshot agreement
+
+A content manifest covers every public reference in the selected corpus, independent of row order. SQLiteReferenceSearch.search_with_manifest captures both the manifest and FTS candidates in a single read transaction. HybridReferenceSearch defaults to strict agreement and rejects mismatch before encoding the query, including changes outside the candidate window. Explicit strict=False retains candidate-only legacy behavior and labels the weaker guarantee. This is content equality between trusted retrieval snapshots, not upstream freshness, FTS tamper detection or distributed snapshot isolation. The initial bounded full scan is intentionally correctness-first; optimize by maintaining manifests transactionally with source replacement.

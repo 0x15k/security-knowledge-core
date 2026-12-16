@@ -7,6 +7,7 @@ from math import fsum, isfinite, sqrt
 from typing import Iterable, Protocol, Sequence
 
 from .contracts import KnowledgeRecord
+from .corpus import CorpusMismatchError, corpus_manifest
 from .embedding_cache import SQLiteEmbeddingCache
 from .registry import NAMESPACES, ReferenceConfig
 from .search import ReferenceSearch, match_expression
@@ -165,9 +166,12 @@ class HybridReferenceSearch:
     """Fuse branch ranks rather than combining incompatible cosine and BM25 scores."""
 
     def __init__(self, lexical: ReferenceSearch, semantic: SemanticReferenceSearch,
-                 *, candidate_limit: int = 100):
+                 *, candidate_limit: int = 100, strict: bool = True):
         if type(candidate_limit) is not int or not 1 <= candidate_limit <= 100:
             raise ValueError("candidate_limit must be between 1 and 100")
+        if type(strict) is not bool:
+            raise ValueError("strict must be a boolean")
+        self.strict = strict
         self.lexical = lexical
         self.semantic = semantic
         self.candidate_limit = candidate_limit
@@ -177,9 +181,17 @@ class HybridReferenceSearch:
         if limit > self.candidate_limit:
             raise ValueError("result limit exceeds the hybrid candidate budget")
         match_expression(query)
-        semantic = self.semantic.search(query, source_id=source_id, limit=self.candidate_limit)
-        lexical = self.lexical.search(query, source_id=source_id, limit=self.candidate_limit)
         corpus = self.semantic.sources(source_id)
+        if self.strict:
+            search_snapshot = getattr(self.lexical, "search_with_manifest", None)
+            if not callable(search_snapshot):
+                raise CorpusMismatchError("lexical adapter does not support corpus verification")
+            lexical = search_snapshot(query, source_id=source_id, limit=self.candidate_limit)
+            if lexical.get("corpus_manifest") != corpus_manifest(corpus.values()):
+                raise CorpusMismatchError("lexical and semantic corpora differ; rebuild the semantic index")
+        else:
+            lexical = self.lexical.search(query, source_id=source_id, limit=self.candidate_limit)
+        semantic = self.semantic.search(query, source_id=source_id, limit=self.candidate_limit)
         ranks = [{}, {}]
         mismatches = 0
         for branch, (result, table) in enumerate(zip((lexical, semantic), ranks)):
@@ -205,5 +217,6 @@ class HybridReferenceSearch:
                 "model_id": semantic["model_id"], "ranking": "rrf_k60_higher_is_better",
                 "candidate_limit": self.candidate_limit,
                 "lexical_snapshot_mismatches": mismatches,
+                "corpus_consistency": "verified" if self.strict else "candidate_only",
                 "truncated": bool(lexical["truncated"] or semantic["truncated"] or len(hits) > limit),
                 "hits": hits[:limit]}
