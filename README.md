@@ -2,6 +2,12 @@
 
 Independent, local-first provider of public security references. MASVS-Tool and ShellHunter are consumers, never dependencies.
 
+## Current Core 0.1.0 status
+
+The SDK provides versioned public-reference lookup, bundled CWE/OWASP catalogs, explicit local CAPEC/ATT&CK ingestion, SQLite FTS5 search, opt-in local semantic and strict hybrid search with an optional persistent embedding cache, and read-only REST/MCP adapters. Native CVE, KEV, OSV, NVD and EPSS contracts remain separate from the reference catalog. Model inference and online source queries require explicit caller configuration; the default lookup does neither. The sections below record successive implementation increments and their original validation scope.
+
+The installed wheel passed the complete 140-test suite on Linux and macOS ARM64. The Mac acceptance used hash-pinned BGE-small and real public catalog inputs for search, cache, REST/MCP and concurrency checks. See [HANDOFF](HANDOFF.md), [ROADMAP](ROADMAP.md) and the [macOS acceptance record](benchmarks/2026-12-16-macos-arm64-acceptance.json) for exact evidence and limits.
+
 ## Initial slice
 
 - Versioned `knowledge-reference/v1` query/result contracts from MASVS-Tool.

@@ -10,9 +10,9 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | 3 | Hybrid Search | Fusion over lexical and semantic ranks; deterministic ties, consistent filters, no silent fallback, stable legacy lexical API. SDK verified with fixture encoder; full-record compatibility is enforced across branches. |
 | 3b | Shared offline catalog selection | CWE/OWASP defaults; configured local CAPEC/ATT&CK use the same lexical and semantic projections. Native advisories remain separate. |
 | 4 | Optional read-only REST and MCP | Same SDK semantics; local REST and optional MCP stdio verified. Launcher lookup and lexical retrieval now share the configured database; no silent fallback. Public deployment and authentication are separate work. |
-| 5 | Benchmarks | Initial BGE-small CPU baseline recorded for lexical/semantic/hybrid relevance and latency; broader judgments, memory and concurrency still pending. |
+| 5 | Benchmarks | BGE-small relevance and latency, mixed SQLite read/write, REST/MCP parity and sustained loopback load recorded on Linux and macOS ARM64. Broader judgments and production workloads remain separate. |
 | 6 | Consumer integration | Targeted CWE parity verified with/without the installed SDK in both consumers. Full-product packaging and other providers remain pending; do not remove duplicate implementations before parity and rollback. |
-| 7 | Consistency and scale hardening | Strict hybrid corpus-generation agreement implemented and tested with concurrent WAL refresh. Transactional manifests and precomputed semantic manifests implemented in graph schema v3; synthetic query latency comparison recorded. Remaining: bounded response budgets, larger write/read workloads, native-advisory projections and representative load measurements. |
+| 7 | Consistency and scale hardening | Strict hybrid corpus agreement, transactional v3 manifests and a shared REST/MCP response budget implemented. Mixed WAL reads/writes and representative loopback load measured on Linux and macOS ARM64. Production scaling and native-advisory graph projections remain separate. |
 
 REST and MCP now apply the same 1 MiB compact-JSON budget to a reference result. Oversized results fail explicitly and are never silently truncated. The limit does not include the MCP envelope or constrain memory inside a provider.
 
@@ -35,3 +35,9 @@ Local REST now offers a bounded opt-in worker count (default one). The [comparis
 The offline advisory SDK has an installed command, `security-advisory-search`, as the single opt-in entry point for public CVE/OSV metadata. Consumer commands may delegate to it without reimplementing parsing, embedding or ranking.
 
 Cloud release acceptance: 140 tests from source and wheel; real-model sustained loopback REST and MCP parity; expanded public advisory benchmark; offline advisory search entry points in both consumers with byte-for-byte output parity. The default and affected-version behavior remain unchanged. macOS ARM64 is a separate host check. Production scaling and whole-product MASVS regression are outside this Core acceptance.
+
+## Core 0.1.0 release acceptance on macOS ARM64
+
+The remaining Core host check is complete at base commit `381623e5fe989f926ff4433f38474290e8571b46`. On an Apple M4 Pro, the installed wheel passed all 140 tests with the MCP and benchmark extras, `pip check`, SQLite FTS5 and bundled ingestion. Hash-pinned BGE-small reproduced the lexical, semantic and strict hybrid relevance baseline; persistent embeddings rebuilt from cache. Real CAPEC/ATT&CK catalogs passed cross-mode checks, REST and MCP matched direct SDK results, and the 1,800-request loopback run plus 5,000 concurrent SQLite reads completed without mismatches. See [the acceptance record](benchmarks/2026-12-16-macos-arm64-acceptance.json) and [HANDOFF](HANDOFF.md) for versions, hashes, commands and limits.
+
+Core 0.1.0 is accepted as a local-first, opt-in public-reference SDK on the tested macOS ARM64 and Linux hosts. Future consumer adoption, production hosting and wider search-quality evaluation remain independent roadmap work; this acceptance does not change provider defaults or native advisory applicability rules.

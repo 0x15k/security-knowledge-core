@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -49,7 +50,7 @@ class SearchTests(unittest.TestCase):
 
     def test_migration_from_v1(self):
         legacy = self.path.with_name("legacy.db")
-        with sqlite3.connect(legacy) as db:
+        with closing(sqlite3.connect(legacy)) as db, db:
             db.executescript(SCHEMA)
             db.execute("PRAGMA user_version=1")
             db.execute("INSERT INTO sources VALUES ('cwe')")

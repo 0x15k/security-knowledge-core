@@ -155,3 +155,30 @@ Linux acceptance: 140 tests passed from source and from the wheel installed outs
 ### Claude Code: exact checkout for the Mac
 
 Before running the earlier macOS exit check, inspect the repository and working tree without editing them. Fetch `origin dev`, confirm the verified commit supplied in chat, and only fast-forward a clean local `dev` if the supplied commit is its descendant. Use that exact SHA; do not substitute a newer remote head. If local `dev` has diverged or has uncommitted work, use a separate detached temporary worktree at the supplied SHA rather than moving or overwriting the branch. Do not edit `main`, discard local changes, or push from the validation. Return the exact SHA, architecture, Python and SQLite versions, FTS5 result, test/skip counts, and any failure. The reference SDK does not require devices.
+
+### Final macOS ARM64 Core acceptance, 16 December 2026
+
+Validated the exact `dev` base `381623e5fe989f926ff4433f38474290e8571b46` on an Apple M4 Pro (`arm64`, macOS 27.2.1). The working tree was clean, and `git fetch origin dev` left the same HEAD. Python 3.13.13 uses SQLite 3.54.1; creating and querying an FTS5 virtual table succeeded. Pydantic was 2.14.4. The wheel was built, installed with `[mcp,benchmark]` in a fresh venv, and exercised from outside the checkout with the copied tests. `pip check` was clean; **140 passed, 0 skipped, 0 failed**. Bundled ingestion loaded 984 CWE and 666 OWASP records.
+
+The seven files of Qdrant BGE-small revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55` matched all SHA-256 values in the recorded run. `fastembed` 0.10.0 and ONNX Runtime 1.32.0 produced the same model ID and lexical/semantic/hybrid MRR@10 as Linux: 0.300/0.383/0.483. Cold versus cached rebuild was 5.291 s versus 0.086 s. Real CAPEC 3.9 and Enterprise ATT&CK 19.1 input hashes also matched; all 12 cross-mode lookup/provenance checks passed over 3,123 projected records, with a 9.171 s cold and 0.189 s cached build. All 15 pinned CVE/OSV sample hashes matched; the original eight-query and expanded fifteen-query advisory benchmarks reproduced their recorded relevance scores.
+
+REST returned 48/48 SDK-identical responses in the baseline, 64/64 at one worker, 64/64 at four workers, and 1,800/1,800 in the sustained four-worker run (p95 190.322 ms, 44.17 requests/s). A separate MCP stdio process returned 12/12 SDK-identical responses in each run. A disposable WAL database completed 5,000 consistent FTS/manifest reads across 36 source replacements. The installed suite also covers the transport launcher, strict hybrid freshness, embedding-cache reuse and failure behavior. No runtime defect was reproduced; no functional runtime code changed. Python 3.13 exposed five unclosed SQLite connections in two test files. Those test fixtures now commit and close explicitly, and the 140-test installed-wheel suite passed again with `ResourceWarning` enabled and no such warnings. These measurements describe this Mac and workload, not production throughput or model-quality guarantees. Full results are in [the macOS acceptance record](benchmarks/2026-12-16-macos-arm64-acceptance.json).
+
+Reproduction from a clean checkout, with all run data outside it:
+
+```sh
+VALIDATION_DIR=$(mktemp -d /tmp/skc-accept.XXXXXX)
+python3 -m pip wheel . --no-deps --wheel-dir "$VALIDATION_DIR/wheels"
+python3 -m venv "$VALIDATION_DIR/venv"
+"$VALIDATION_DIR/venv/bin/python" -m pip install "$VALIDATION_DIR"/wheels/security_knowledge_core-0.1.0-py3-none-any.whl'[mcp,benchmark]'
+cp -R tests "$VALIDATION_DIR/tests"
+cp benchmarks/*.py "$VALIDATION_DIR/"
+cd "$VALIDATION_DIR"
+"$VALIDATION_DIR/venv/bin/python" -m pip check
+"$VALIDATION_DIR/venv/bin/python" -m unittest discover -s tests -q
+"$VALIDATION_DIR/venv/bin/python" -m security_knowledge_core.ingest --db public.db
+HF_HUB_OFFLINE=1 "$VALIDATION_DIR/venv/bin/python" -m security_knowledge_core.benchmark --model-dir "$VALIDATION_DIR/model" --k 10 --repeats 3
+HF_HUB_OFFLINE=1 "$VALIDATION_DIR/venv/bin/python" transport_bge.py --model-dir "$VALIDATION_DIR/model" --workers 4 --clients 8 --requests 1800
+```
+
+Provision the model in `$VALIDATION_DIR/model` from the pinned revision and compare all seven hashes with `benchmarks/2026-12-16-bge-small.json` before running inference. The taxonomy and advisory scripts additionally require the hash-pinned public inputs described above; the SQLite script uses only bundled data. This completes the scoped Core 0.1.0 macOS release acceptance; future product integrations, public hosting, larger relevance studies and production load remain separate work.

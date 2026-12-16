@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -53,22 +54,22 @@ class CacheTests(unittest.TestCase):
         index.search("private query sentinel")
         index.search("private query sentinel")
         self.assertEqual(self.provider.batches[-2:], [("private query sentinel",)] * 2)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM vectors").fetchone()[0], 4)
 
     def test_capacity_and_corrupt_vector_recovery(self):
         self.build([self.a, self.b], capacity=1)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM vectors").fetchone()[0], 1)
             db.execute("UPDATE vectors SET vector=x'01'")
         self.build([self.b], capacity=1)
         self.assertEqual(len(self.provider.batches), 2)
 
     def test_unrelated_database_is_not_modified(self):
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("CREATE TABLE external_data(x)")
         with self.assertRaises(ValueError):
             SQLiteEmbeddingCache(self.path)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),
                              [("external_data",)])

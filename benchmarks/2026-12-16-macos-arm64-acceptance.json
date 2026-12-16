@@ -1,0 +1,59 @@
+{
+  "base_commit": "381623e5fe989f926ff4433f38474290e8571b46",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "cpu": "Apple M4 Pro",
+  "python": "3.13.13",
+  "sqlite": "3.54.1",
+  "fts5": true,
+  "pydantic": "2.14.4",
+  "fastembed": "0.10.0",
+  "onnxruntime": "1.32.0",
+  "mcp": "1.30.0",
+  "installed_wheel": {
+    "pip_check": "clean",
+    "tests_run": 140,
+    "tests_passed": 140,
+    "tests_skipped": 0,
+    "tests_failed": 0,
+    "ingested": {"cwe": 984, "owasp": 666}
+  },
+  "model": {
+    "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "all_seven_artifact_hashes_match_recorded_run": true,
+    "model_id": "bge-small-en-v1.5:470aac8c6402b6d1acd9ca17054e1784ec380ce39f16ac73ba35e55deb03164a"
+  },
+  "bundled_bge": {
+    "cold_index_ms": 5290.966,
+    "warm_cache_rebuild_ms": 85.626,
+    "mrr_at_10": {"lexical": 0.3, "semantic": 0.3833333333333333, "hybrid": 0.48333333333333334},
+    "median_query_ms": {"lexical": 0.236, "semantic": 14.156, "hybrid": 15.321}
+  },
+  "real_catalog": {
+    "source_hashes_match_recorded_run": true,
+    "counts": {"capec": 615, "attack": 858, "cwe": 984, "owasp": 666},
+    "cross_mode_checks": 12,
+    "cold_seconds": 9.171,
+    "warm_cache_rebuild_seconds": 0.189
+  },
+  "advisory_bge": {
+    "all_15_source_hashes_match_manifest": true,
+    "original": {"records": 8, "queries": 8, "semantic_mrr_at_3": 0.875, "token_overlap_mrr_at_3": 0.875},
+    "expanded": {"records": 15, "queries": 15, "semantic_mrr_at_3": 0.8666666666666667, "token_overlap_mrr_at_3": 0.9333333333333333}
+  },
+  "transport": {
+    "baseline": {"rest_matches": 48, "mcp_matches": 12, "rest_p95_ms": 93.677},
+    "one_worker": {"rest_matches": 64, "mcp_matches": 12, "rest_p95_ms": 96.339},
+    "four_workers": {"rest_matches": 64, "mcp_matches": 12, "rest_p95_ms": 90.007},
+    "sustained": {"rest_matches": 1800, "mcp_matches": 12, "rest_p95_ms": 190.322, "rest_requests_per_second": 44.17}
+  },
+  "sqlite_wal": {
+    "four_readers": {"consistent_reads": 1000, "source_replacements": 12, "fts_manifest_p95_ms": 3.607},
+    "eight_readers": {"consistent_reads": 4000, "source_replacements": 24, "fts_manifest_p95_ms": 6.801}
+  },
+  "notes": [
+    "All model inference used local pinned files with HF_HUB_OFFLINE=1.",
+    "These single-host timings are descriptive, not production service guarantees.",
+    "Five test-only SQLite connections were closed explicitly; a repeat installed-wheel run of all 140 tests with Python ResourceWarning enabled emitted no such warnings."
+  ]
+}
