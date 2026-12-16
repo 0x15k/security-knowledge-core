@@ -192,3 +192,12 @@ result = store.neighbors(ReferenceQuery(identifier="CWE-79"))
 ```
 
 Use a dedicated trusted local database path. GraphStore is the storage port; SQLiteGraphStore is the first implementation, with schema version 1 and no new runtime dependency. Source replacement is a transaction over an explicitly supplied complete reference projection. It rejects empty replacements, unknown namespaces, private-scope records and relationships outside reserved reference namespaces. Explicit incident assertions retain their originating record and provenance, including when an endpoint has not yet been loaded. Multiple assertions are preserved; neighbor queries are bounded. A missing record in a loaded source means absent from that supplied projection, not proof of global absence. The store is a rebuildable index, not an evidence repository. Automated imports for all reference sources, CVE/profile graph projections, freshness/version policy, multi-hop traversal, search, and distributed adapters remain pending. Five graph tests and 66 existing tests passed together in a reconstructed checkout (71 total, 0.148 seconds). The CAPEC loader round-trip used a synthetic archive; bundled catalog acceptance remains pending.
+
+## Offline reference graph ingestion
+
+```sh
+python -m security_knowledge_core.ingest --db public-knowledge.db
+python -m security_knowledge_core.ingest --db public-knowledge.db --source capec --capec-archive /path/to/capec.zip
+```
+
+The default selection imports CWE and OWASP from bundled snapshots or explicit overrides, plus CAPEC and ATT&CK if their local files are configured. Repeat --source to restrict the selection. Existing source loaders are reused; OWASP structured CWE mappings become attributed maps_to_cwe assertions in the graph projection. Each source replacement is independently transactional. The report distinguishes ok, partial and failed, and exits 2 on partial or complete failure. This is explicit offline ingestion, not scheduled synchronization, and does not check version monotonicity or freshness. Native CVE and advisory projections remain outside this initial reference graph. Four new tests plus 71 existing tests passed in the reconstructed checkout (75 tests, 0.240s); all four loaders were exercised with synthetic inputs. Full bundled-catalog acceptance remains pending.

@@ -36,3 +36,7 @@ The registry maps reserved namespaces to explicit KnowledgeProvider instances an
 ## Persistent reference graph
 
 GraphStore is the storage boundary for reference records and explicit incident assertions. SQLiteGraphStore provides transactional per-source replacement, indexed endpoint queries and a versioned local schema. It preserves assertion provenance and permits unresolved public endpoints instead of fabricating nodes. The public reference namespace and scope checks exclude product-specific VULN records. The caller supplies complete trusted source projections; this is not a general-purpose private-data classifier. No vendor-specific graph dependency is exposed to consumers. Full import orchestration, native CVE/advisory projections, snapshot freshness policy, search and multi-hop graph traversal are separate increments. SQLite is the local adapter, not a mandate for the distributed deployment.
+
+## Ingestion composition
+
+The ingest module composes the existing local source loaders with GraphStore. Selection is explicit, no network is invoked, and failures are isolated per source. OWASP CWE mappings are materialized as explicit attributed graph assertions. Cross-source replacement is not globally atomic; successful source commits remain valid when another source fails. Native vulnerability/advisory projections, freshness controls, graph traversal and distributed adapters remain separate increments.
