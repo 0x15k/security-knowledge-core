@@ -33,3 +33,5 @@ Real catalog acceptance now covers CAPEC 3.9 and Enterprise ATT&CK 19.1 alongsid
 Local REST now offers a bounded opt-in worker count (default one). The [comparison](benchmarks/2026-12-16-rest-workers.json) showed near-identical p95 and modestly higher throughput for four workers on this hybrid workload. No change to production hosting or default concurrency.
 
 The offline advisory SDK has an installed command, `security-advisory-search`, as the single opt-in entry point for public CVE/OSV metadata. Consumer commands may delegate to it without reimplementing parsing, embedding or ranking.
+
+Cloud release acceptance: 140 tests from source and wheel; real-model sustained loopback REST and MCP parity; expanded public advisory benchmark; offline advisory search entry points in both consumers with byte-for-byte output parity. The default and affected-version behavior remain unchanged. macOS ARM64 is a separate host check. Production scaling and whole-product MASVS regression are outside this Core acceptance.

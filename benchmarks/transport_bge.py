@@ -56,7 +56,7 @@ def _rest(service, clients, requests, workers):
         finally:
             server.shutdown()
             worker.join(timeout=5)
-    return {"clients": clients, "workers": workers, "requests": requests, "requests_per_second": round(requests / seconds, 2),
+    return {"clients": clients, "workers": workers, "requests": requests, "requests_per_second": round(requests / seconds, 2), "duration_seconds": round(seconds, 3),
             "p50_ms": round(median(times), 3), "p95_ms": round(times[ceil(.95 * len(times)) - 1], 3)}
 
 
@@ -86,11 +86,13 @@ def main():
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--workers", type=int, choices=range(1, 9), default=1)
     parser.add_argument("--clients", type=int, choices=range(1, 9), default=4)
-    parser.add_argument("--requests", type=int, choices=range(4, 501), default=48)
+    parser.add_argument("--requests", type=int, default=48, help="4–5000 local REST requests")
     parser.add_argument("--serve-mcp", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--db", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--vectors", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if not 4 <= args.requests <= 5000:
+        parser.error("requests must be 4–5000")
     if args.serve_mcp:
         make_mcp_server(_service(args.db, args.vectors, args.model_dir)).run(transport="stdio")
         return
