@@ -9,6 +9,9 @@ description = "Independent local-first public security reference provider"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.10,<3"]
 
+[project.optional-dependencies]
+mcp = ["mcp>=1.30,<2"]
+
 [project.scripts]
 security-knowledge = "security_knowledge_core.cli:main"
 

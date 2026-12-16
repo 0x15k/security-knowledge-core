@@ -40,3 +40,9 @@ Opt in with `SemanticReferenceSearch.from_bundled(provider, cache=SQLiteEmbeddin
 
 ### Shared offline catalog selection
 Semantic and lexical ingestion now use the same configured catalog projections. `from_config` accepts bundled CWE/OWASP and explicit local CAPEC/ATT&CK taxonomy snapshots; embedding input remains limited to identifiers, names and categories, not operational procedures. No catalog downloads or network requests are added. Native CVE/KEV/NVD/EPSS/OSV retain dedicated contracts; a native-advisory projection is still pending. Real CAPEC/ATT&CK catalog acceptance is distinct from the fixture test.
+
+### Local read-only REST and MCP
+Run `python -m security_knowledge_core.transport rest --db public.db` for loopback GET routes `/v1/references/CWE-79` and `/v1/search?q=input+validation`. Install the optional `[mcp]` extra and run `python -m security_knowledge_core.transport mcp --db public.db` for the official SDK stdio adapter. Both use ReferenceReadService. Direct SDK callers can inject semantic/hybrid searchers; the local launcher configures lexical search only and never chooses an encoder implicitly. Unconfigured modes return an explicit unavailable result. HTTP does not log queries, rejects foreign Host/Origin, and is not a production or public deployment. MCP exposes lookup/search only.
+
+### Local-only validation handoff
+Claude Code should run only the validations not covered by Linux cloud: macOS ARM64 Python/SQLite FTS5, installed-wheel smoke with approved Apple-native model/runtime if selected, and installed consumer parity for the exact local MASVS-Tool/ShellHunter revisions in environments that cannot be reproduced in cloud. Keep repo changes and scope separate; report platform, exact SHAs, model revision, commands and results. No need to repeat the cloud synthetic suite or use devices for the reference-only SDK.

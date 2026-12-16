@@ -9,6 +9,6 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | 2b | Persistent embedding cache and incremental rebuild | SQLite reuse across restarts; changes to the embedding input or model re-encode only affected entries. Verified with fixture provider. |
 | 3 | Hybrid Search | Fusion over lexical and semantic ranks; deterministic ties, consistent filters, no silent fallback, stable legacy lexical API. SDK verified with fixture encoder; full-record compatibility is enforced across branches. |
 | 3b | Shared offline catalog selection | CWE/OWASP defaults; configured local CAPEC/ATT&CK use the same lexical and semantic projections. Native advisories remain separate. |
-| 4 | Optional read-only REST and MCP | Same SDK semantics; request limits, separate deployment boundaries and contract tests. |
+| 4 | Optional read-only REST and MCP | Same SDK semantics; local REST and optional MCP stdio verified. Public deployment and authentication are separate work. |
 | 5 | Benchmarks | Pinned public corpus and judged queries; compare relevance, latency and memory, including lexical-only baseline. |
 | 6 | Consumer integration | Clean install and regression in MASVS-Tool and ShellHunter, with/without the optional SDK; remove duplicate implementation only after parity and rollback. |

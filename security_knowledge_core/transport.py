@@ -1,0 +1,162 @@
+"""Optional local read-only REST and MCP adapters for the same reference SDK."""
+import argparse
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+from typing import Any
+import re
+import sqlite3
+from urllib.parse import parse_qs, urlsplit
+
+from .contracts import KnowledgeProvider, ReferenceQuery
+from .registry import NAMESPACES, build_registry
+from .search import ReferenceSearch, SQLiteReferenceSearch
+
+
+class SearchUnavailable(RuntimeError):
+    pass
+
+
+class ReferenceReadService:
+    """Transport-neutral facade; every capability is injected at startup."""
+
+    def __init__(self, registry: KnowledgeProvider, *, lexical: ReferenceSearch | None = None,
+                 semantic: ReferenceSearch | None = None, hybrid: ReferenceSearch | None = None):
+        self._registry = registry
+        self._search = {"lexical": lexical, "semantic": semantic, "hybrid": hybrid}
+
+    def lookup(self, identifier: str) -> dict:
+        return self._registry.lookup(ReferenceQuery(identifier=identifier)).model_dump(mode="json")
+
+    def search(self, query: str, *, mode: str = "lexical", source_id: str | None = None,
+               limit: int = 20) -> dict:
+        if mode not in self._search:
+            raise ValueError("unknown search mode")
+        if not isinstance(query, str) or not query.strip() or len(query) > 256:
+            raise ValueError("invalid search query")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("invalid search limit")
+        if source_id is not None and source_id not in NAMESPACES.values():
+            raise ValueError("unknown reference source")
+        index = self._search[mode]
+        if index is None:
+            raise SearchUnavailable("requested search mode is not configured")
+        try:
+            return index.search(query, source_id=source_id, limit=limit)
+        except (OSError, sqlite3.Error) as exc:
+            raise SearchUnavailable("reference index unavailable") from exc
+
+
+class _LocalHTTPServer(HTTPServer):
+    def get_request(self):
+        sock, address = super().get_request()
+        sock.settimeout(5)
+        return sock, address
+
+
+def make_http_server(service: ReferenceReadService, *, port: int = 8765) -> HTTPServer:
+    """Loopback-only standard-library server for a trusted local operator."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            # Requests can contain confidential search queries.
+            pass
+
+        def _reply(self, status, payload):
+            data = json.dumps(payload, ensure_ascii=True, allow_nan=False).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(data)))
+            if status == 405:
+                self.send_header("Allow", "GET")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        def do_GET(self):
+            try:
+                if len(self.path) > 2048 or not self.path.startswith("/") or self.path.startswith("//"):
+                    raise ValueError("invalid request target")
+                # Reject arbitrary browser Host and Origin headers even on loopback.
+                authority = self.headers.get("Host", "")
+                if (not re.fullmatch(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", authority)
+                        or self.headers.get("Origin") is not None):
+                    self._reply(403, {"error": "local_request_required"})
+                    return
+                parsed = urlsplit(self.path)
+                match = re.fullmatch(r"/v1/references/([A-Za-z0-9-]{1,96})", parsed.path)
+                if match and not parsed.query:
+                    result = service.lookup(match[1])
+                    self._reply({"found": 200, "not_found": 404, "source_unavailable": 503}[result["status"]],
+                                result)
+                    return
+                if parsed.path == "/v1/search":
+                    params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,
+                                      max_num_fields=4, errors="strict")
+                    if set(params) - {"q", "source", "limit", "mode"} or any(len(v) != 1 for v in params.values()):
+                        raise ValueError("unexpected query parameters")
+                    limit = params.get("limit", ["20"])[0]
+                    if not re.fullmatch(r"[0-9]{1,3}", limit):
+                        raise ValueError("invalid query limit")
+                    self._reply(200, service.search(params.get("q", [""])[0],
+                                                   mode=params.get("mode", ["lexical"])[0],
+                                                   source_id=params.get("source", [None])[0], limit=int(limit)))
+                    return
+                self._reply(404, {"error": "not_found"})
+            except SearchUnavailable:
+                self._reply(503, {"error": "source_unavailable"})
+            except (ValueError, UnicodeError):
+                self._reply(400, {"error": "invalid_request"})
+
+        def _method_not_allowed(self):
+            self._reply(405, {"error": "method_not_allowed"})
+
+        do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = _method_not_allowed
+
+    return _LocalHTTPServer(("127.0.0.1", port), Handler)
+
+
+def make_mcp_server(service: ReferenceReadService):
+    """Expose only reference lookup and search; use the optional official MCP v1 SDK."""
+    try:
+        from mcp.server.fastmcp import FastMCP
+        from mcp.types import ToolAnnotations
+    except ImportError as exc:
+        raise SearchUnavailable("install security-knowledge-core[mcp] for the stdio adapter") from exc
+    server = FastMCP("Security Knowledge Core")
+    annotations = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
+                                  idempotentHint=True, openWorldHint=False)
+
+    @server.tool(annotations=annotations, structured_output=True)
+    def lookup_reference(identifier: str) -> dict[str, Any]:
+        """Look up an identifier in configured public security reference snapshots."""
+        return service.lookup(identifier)
+
+    @server.tool(annotations=annotations, structured_output=True)
+    def search_references(query: str, mode: str = "lexical",
+                          source_id: str | None = None, limit: int = 20) -> dict[str, Any]:
+        """Search the configured local public reference index."""
+        return service.search(query, mode=mode, source_id=source_id, limit=limit)
+
+    return server
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("transport", choices=("rest", "mcp"))
+    parser.add_argument("--db", type=Path, help="operator-configured local SQLite graph")
+    parser.add_argument("--port", type=int, default=8765, help="loopback REST port")
+    args = parser.parse_args(argv)
+    service = ReferenceReadService(build_registry(), lexical=SQLiteReferenceSearch(args.db) if args.db else None)
+    if args.transport == "mcp":
+        make_mcp_server(service).run(transport="stdio")
+    else:
+        with make_http_server(service, port=args.port) as server:
+            server.serve_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
