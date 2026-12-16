@@ -17,6 +17,7 @@ from .semantic import EmbeddingProvider, SemanticReferenceSearch
 
 _OSV_ID = re.compile(r"[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)+")
 _TOKEN = re.compile(r"[A-Za-z0-9@+._/-]{1,96}")
+_LABEL = re.compile(r"[A-Za-z0-9@+._/-]+(?: [A-Za-z0-9@+._/-]+){0,5}")
 _MAX_AFFECTED = 64
 _MAX_TERMS = 8
 
@@ -36,7 +37,10 @@ def _metadata(entries, fields, *, nested=None):
             continue
         for field in fields:
             value = entry.get(field)
-            if isinstance(value, str) and value not in {"n/a", "unknown"} and _TOKEN.fullmatch(value):
+            if not isinstance(value, str) or len(value) > 96 or value.casefold() in {"n/a", "unknown"}:
+                continue
+            pattern = _LABEL if field in {"vendor", "product"} else _TOKEN
+            if pattern.fullmatch(value):
                 terms.add(value)
     return tuple(sorted(terms, key=lambda value: (value.casefold(), value))[:_MAX_TERMS])
 
@@ -49,7 +53,7 @@ def _cve_projection(cve, identifier):
     terms = _metadata(native["record"]["containers"]["cna"].get("affected"),
                       ("vendor", "product", "packageName"))
     return KnowledgeRecord(identifier=identifier, scope="public_reference", kind="cve",
-                           title=" ".join(terms) or None, category="vulnerability advisory",
+                           title=" | ".join(terms) or None, category="vulnerability advisory",
                            source=KnowledgeSource(name=source["name"], uri=source["uri"],
                                revision=source["revision"], archive_sha256=source["sha256"]))
 
@@ -70,7 +74,7 @@ def _osv_projection(path):
         raise ValueError("withdrawn OSV advisory")
     terms = _metadata(record.get("affected"), ("ecosystem", "name"), nested="package")
     return KnowledgeRecord(identifier=f"OSV-{identifier}", scope="public_reference", kind="osv",
-                           title=" ".join(terms) or None, category="package security advisory",
+                           title=" | ".join(terms) or None, category="package security advisory",
                            source=KnowledgeSource(name="OSV", uri=f"https://osv.dev/vulnerability/{identifier}",
                                archive_sha256=sha256(raw).hexdigest()))
 
@@ -104,7 +108,7 @@ class AdvisorySemanticSearch:
             source = record["source"]
             hits.append({"score": hit["score"], "advisory": {
                 "id": original, "source_id": record["kind"],
-                "package_terms": (record["title"] or "").split(),
+                "package_terms": record["title"].split(" | ") if record["title"] else [],
                 "source": {"name": source["name"], "uri": source["uri"],
                            "revision": source["revision"], "sha256": source["archive_sha256"]},
             }})

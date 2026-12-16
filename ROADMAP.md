@@ -21,3 +21,5 @@ The read-service composition now accepts an explicit embedding provider and opti
 The first [mixed SQLite load check](benchmarks/2026-12-16-sqlite-concurrency.json) verified 5,000 FTS reads against concurrent catalog replacements with no mixed generations. This tests SQLite/FTS and manifest reads, not model inference, service throughput or production scale.
 
 A first offline CVE/OSV advisory semantic SDK indexes explicit local samples by identifier and package metadata under a separate contract. Remaining: representative public snapshot acceptance, retrieval-quality measurement, and consumer adoption. Native affected-version queries remain definitive for applicability; similarity is not a finding.
+
+The first [real advisory BGE benchmark](benchmarks/2026-12-16-advisory-bge.json) tested eight public CVE/OSV records and eight labeled queries. Preserving bounded multiword CVE product labels improved MRR@3 from 0.750 to 0.875; the token-overlap baseline tied both results. The metadata-only projection still misses some advisories when publisher product metadata is empty. Full-snapshot scaling, broader judgments and downstream adoption remain open.

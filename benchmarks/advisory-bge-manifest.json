@@ -1,0 +1,113 @@
+{
+  "cve_revision": "c83287f2f187ca569e760ac96b604f3a19c8d85a",
+  "judgments": [
+    {
+      "expected": [
+        "cve",
+        "CVE-2023-38545"
+      ],
+      "query": "command line HTTP transfer utility curl"
+    },
+    {
+      "expected": [
+        "cve",
+        "CVE-2024-56337"
+      ],
+      "query": "Apache Tomcat servlet container"
+    },
+    {
+      "expected": [
+        "cve",
+        "CVE-2024-3094"
+      ],
+      "query": "Red Hat archive compression xz package"
+    },
+    {
+      "expected": [
+        "cve",
+        "CVE-2023-45853"
+      ],
+      "query": "zlib compression library"
+    },
+    {
+      "expected": [
+        "osv",
+        "PYSEC-2019-133"
+      ],
+      "query": "Python urllib3 HTTP connection pooling"
+    },
+    {
+      "expected": [
+        "osv",
+        "PYSEC-2020-96"
+      ],
+      "query": "Python YAML parser pyyaml"
+    },
+    {
+      "expected": [
+        "osv",
+        "PYSEC-2020-147"
+      ],
+      "query": "Python update framework tuf"
+    },
+    {
+      "expected": [
+        "osv",
+        "PYSEC-2023-65"
+      ],
+      "query": "Matrix Synapse homeserver Python package"
+    }
+  ],
+  "model_artifacts": {
+    "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+    "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "ort_config.json": "99881c45e073696289224931dd48694398bc6bcd1fe7cb7018bca1e0cc00e1fc",
+    "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+    "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "model_revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+  "records": [
+    {
+      "id": "CVE-2023-38545",
+      "sha256": "84bb571d9adc23bb283bff0ec14a386e667089f3197cf239b932965247147942",
+      "source_id": "cve"
+    },
+    {
+      "id": "CVE-2023-45853",
+      "sha256": "93f6066e0f7cf1346485a400cb81fa971055f7db3d951298039128d461e893ee",
+      "source_id": "cve"
+    },
+    {
+      "id": "CVE-2024-3094",
+      "sha256": "46ceca5a42d4419bd3d5009dc19ee7fa4a805eb34faa59f1e83436dd8dfde9e1",
+      "source_id": "cve"
+    },
+    {
+      "id": "CVE-2024-56337",
+      "sha256": "574070e7d522746b486b0b5167b761ce9f328394c7e0fe828336660ede512d7f",
+      "source_id": "cve"
+    },
+    {
+      "id": "PYSEC-2019-133",
+      "sha256": "defcfec3b20caed2a35ad740f22a4038bd5c9ea18a61b19908fa721b406d4984",
+      "source_id": "osv"
+    },
+    {
+      "id": "PYSEC-2020-147",
+      "sha256": "3d552c16d65090c900bad5f42adeb96fb9801695d7e3952814079d991104b9a9",
+      "source_id": "osv"
+    },
+    {
+      "id": "PYSEC-2020-96",
+      "sha256": "a4ce7f8520c3ad6aee36d5f7aea054e5794c675657472e008f5a1c87588c3eb9",
+      "source_id": "osv"
+    },
+    {
+      "id": "PYSEC-2023-65",
+      "sha256": "28acb869a467b45594611be3d14e10abfca62140ff876fbd2a1527394f7cd0e2",
+      "source_id": "osv"
+    }
+  ]
+}

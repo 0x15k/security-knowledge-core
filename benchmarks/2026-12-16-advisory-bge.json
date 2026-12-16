@@ -1,0 +1,416 @@
+{
+  "baseline": {
+    "cold_ms": 59.682,
+    "count": 8,
+    "fastembed": "0.10.0",
+    "model_id": "bge-small-en-v1.5:470aac8c6402b6d1acd9ca17054e1784ec380ce39f16ac73ba35e55deb03164a",
+    "observations": {
+      "Apache Tomcat servlet container": {
+        "lexical_rank": null,
+        "lexical_top3": [],
+        "semantic_rank": null,
+        "semantic_top3": [
+          [
+            "cve",
+            "CVE-2023-38545"
+          ],
+          [
+            "cve",
+            "CVE-2023-45853"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      },
+      "Matrix Synapse homeserver Python package": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ]
+        ]
+      },
+      "Python YAML parser pyyaml": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ]
+        ]
+      },
+      "Python update framework tuf": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2020-147"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2020-147"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      },
+      "Python urllib3 HTTP connection pooling": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "cve",
+            "CVE-2023-38545"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      },
+      "Red Hat archive compression xz package": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "cve",
+            "CVE-2024-3094"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "cve",
+            "CVE-2024-3094"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-147"
+          ]
+        ]
+      },
+      "command line HTTP transfer utility curl": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "cve",
+            "CVE-2023-38545"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "cve",
+            "CVE-2023-38545"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      },
+      "zlib compression library": {
+        "lexical_rank": null,
+        "lexical_top3": [],
+        "semantic_rank": null,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ]
+        ]
+      }
+    },
+    "onnxruntime": "1.32.0",
+    "python": "3.12.16",
+    "queries": 8,
+    "repeats": 3,
+    "semantic": {
+      "mrr_at_3": 0.75,
+      "recall_at_3": 0.75
+    },
+    "semantic_p50_ms": 5.14,
+    "token_overlap": {
+      "mrr_at_3": 0.75,
+      "recall_at_3": 0.75
+    },
+    "warm_ms": 1.515
+  },
+  "baseline_core": "0f1543ac64e8353e429fa433d894d78b1341b3af",
+  "candidate": {
+    "cold_ms": 102.651,
+    "count": 8,
+    "fastembed": "0.10.0",
+    "model_id": "bge-small-en-v1.5:470aac8c6402b6d1acd9ca17054e1784ec380ce39f16ac73ba35e55deb03164a",
+    "observations": {
+      "Apache Tomcat servlet container": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "cve",
+            "CVE-2024-56337"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "cve",
+            "CVE-2024-56337"
+          ],
+          [
+            "cve",
+            "CVE-2023-38545"
+          ],
+          [
+            "cve",
+            "CVE-2024-3094"
+          ]
+        ]
+      },
+      "Matrix Synapse homeserver Python package": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ]
+        ]
+      },
+      "Python YAML parser pyyaml": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ]
+        ]
+      },
+      "Python update framework tuf": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2020-147"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2020-147"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      },
+      "Python urllib3 HTTP connection pooling": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "cve",
+            "CVE-2023-38545"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      },
+      "Red Hat archive compression xz package": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "cve",
+            "CVE-2024-3094"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "cve",
+            "CVE-2024-3094"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-147"
+          ]
+        ]
+      },
+      "command line HTTP transfer utility curl": {
+        "lexical_rank": 1,
+        "lexical_top3": [
+          [
+            "cve",
+            "CVE-2023-38545"
+          ]
+        ],
+        "semantic_rank": 1,
+        "semantic_top3": [
+          [
+            "cve",
+            "CVE-2023-38545"
+          ],
+          [
+            "cve",
+            "CVE-2024-56337"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ]
+        ]
+      },
+      "zlib compression library": {
+        "lexical_rank": null,
+        "lexical_top3": [],
+        "semantic_rank": null,
+        "semantic_top3": [
+          [
+            "osv",
+            "PYSEC-2023-65"
+          ],
+          [
+            "osv",
+            "PYSEC-2019-133"
+          ],
+          [
+            "osv",
+            "PYSEC-2020-96"
+          ]
+        ]
+      }
+    },
+    "onnxruntime": "1.32.0",
+    "python": "3.12.16",
+    "queries": 8,
+    "repeats": 3,
+    "semantic": {
+      "mrr_at_3": 0.875,
+      "recall_at_3": 0.875
+    },
+    "semantic_p50_ms": 4.883,
+    "token_overlap": {
+      "mrr_at_3": 0.875,
+      "recall_at_3": 0.875
+    },
+    "warm_ms": 1.603
+  }
+}

@@ -87,3 +87,16 @@ class AdvisorySemanticTests(unittest.TestCase):
         self.assertIn("renamed-package", provider.inputs[0])
         hit = index.search("renamed-package", source_id="osv")["hits"][0]
         self.assertIn("renamed-package", hit["advisory"]["package_terms"])
+
+    def test_cve_preserves_multiword_product_metadata_without_using_description(self):
+        self.save()
+        raw = json.loads(self.cve.read_text())
+        raw["containers"]["cna"]["affected"] = [{
+            "vendor": "Apache Software Foundation",
+            "product": "Apache Tomcat",
+        }]
+        self.cve.write_text(json.dumps(raw))
+        provider = RecordingProvider()
+        self.build(provider)
+        self.assertTrue(any("Apache Tomcat" in text for text in provider.inputs))
+        self.assertNotIn(PRIVATE, " ".join(provider.inputs))
