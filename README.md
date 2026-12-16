@@ -201,3 +201,16 @@ python -m security_knowledge_core.ingest --db public-knowledge.db --source capec
 ```
 
 The default selection imports CWE and OWASP from bundled snapshots or explicit overrides, plus CAPEC and ATT&CK if their local files are configured. Repeat --source to restrict the selection. Existing source loaders are reused; OWASP structured CWE mappings become attributed maps_to_cwe assertions in the graph projection. Each source replacement is independently transactional. The report distinguishes ok, partial and failed, and exits 2 on partial or complete failure. This is explicit offline ingestion, not scheduled synchronization, and does not check version monotonicity or freshness. Native CVE and advisory projections remain outside this initial reference graph. Four new tests plus 71 existing tests passed in the reconstructed checkout (75 tests, 0.240s); all four loaders were exercised with synthetic inputs. Full bundled-catalog acceptance remains pending.
+
+## Public vulnerability observation history
+
+```python
+from pathlib import Path
+from security_knowledge_core.observations import SQLiteObservationStore
+store = SQLiteObservationStore(Path("public-observations.db"))
+# profile is an existing vulnerability_profile(...) result from trusted public sources
+receipt = store.ingest_profile(profile)
+history = store.history(profile["identifier"], "epss", limit=10)
+```
+
+The separate ObservationStore port retains attributed native CVE, KEV, NVD, EPSS and scoped OSV alias responses. Accepted source envelopes are validated and written in one transaction, with canonical JSON digests for deduplication, independent of the original source digest. Unavailable and unrequested sources are reported without replacing stored observations. Unattributed CVE absence is skipped. History uses insertion-order cursor pagination, not source release chronology; no latest/current-data claim is made. The application ID guards against opening an unrelated existing database. Inputs must be trusted public provider results; digest format checks do not authenticate upstream content. The store is append-only through its API, not tamper-proof storage. Four new integration tests and 75 existing tests passed in the reconstructed checkout (79 total, 0.239 seconds), using synthetic sources. This does not persist raw upstream bytes, bulk-import entire catalogs, build CVE graph edges, or implement freshness selection. Full package acceptance and production scale, retention, aggregate response byte limits and consumer integration remain pending.

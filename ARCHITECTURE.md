@@ -40,3 +40,7 @@ GraphStore is the storage boundary for reference records and explicit incident a
 ## Ingestion composition
 
 The ingest module composes the existing local source loaders with GraphStore. Selection is explicit, no network is invoked, and failures are isolated per source. OWASP CWE mappings are materialized as explicit attributed graph assertions. Cross-source replacement is not globally atomic; successful source commits remain valid when another source fails. Native vulnerability/advisory projections, freshness controls, graph traversal and distributed adapters remain separate increments.
+
+## Native vulnerability observation storage
+
+ObservationStore is a distinct storage port for versioned native vulnerability-source envelopes. Its local SQLite adapter uses a dedicated database with explicit application identity and transactional, content-addressed append-only ingestion. Source unavailability cannot replace prior records. Insertion order is deliberately not interpreted as source chronology, and no aggregate risk verdict is stored. This preserves the specialized source contracts instead of coercing CVE/advisory data into the reference graph schema. Cross-store graph projections and freshness policies remain separate future increments. This boundary assumes trusted public source inputs and is not a general-purpose private-data classifier.
