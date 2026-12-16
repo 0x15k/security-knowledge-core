@@ -2,6 +2,7 @@
 """Build the bundled name snapshot from a versioned MITRE CWE XML archive."""
 
 import argparse
+from contextlib import contextmanager
 import json
 import os
 import tempfile
@@ -11,7 +12,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
-from .cwe import validate_snapshot
+from .cwe import MAX_SNAPSHOT_BYTES, validate_snapshot
 
 MAX_ARCHIVE_BYTES = 32 * 1024 * 1024
 MAX_XML_BYTES = 128 * 1024 * 1024
@@ -54,36 +55,44 @@ def build_snapshot(archive: Path, *, source_uri: str) -> dict:
     }
 
 
-def publish_snapshot(snapshot: dict, output: Path) -> bool:
-    """Atomically install a validated snapshot, retaining one offline rollback copy."""
-    validate_snapshot(snapshot)
-    payload = (json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n").encode()
-    previous = output.with_suffix(output.suffix + ".previous")
-    if output.exists() and output.read_bytes() == payload:
-        return False
+@contextmanager
+def _publication_lock(output: Path):
+    """Serialize cooperating writers on local POSIX filesystems."""
+    import fcntl
+
     output.parent.mkdir(parents=True, exist_ok=True)
-    staged: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as handle:
-            staged = Path(handle.name)
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        if output.exists():
-            _atomic_copy(output, previous)
-        os.replace(staged, output)
-    finally:
-        if staged is not None:
-            staged.unlink(missing_ok=True)
-    return True
+    lock_path = output.with_suffix(output.suffix + ".lock")
+    with lock_path.open("a+b") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
-def _atomic_copy(source: Path, destination: Path) -> None:
+def _encode_snapshot(snapshot: dict) -> bytes:
+    validate_snapshot(snapshot)
+    payload = (json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+    if len(payload) > MAX_SNAPSHOT_BYTES:
+        raise ValueError("CWE snapshot exceeds size limit")
+    return payload
+
+
+def _read_valid_snapshot(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        payload = stream.read(MAX_SNAPSHOT_BYTES + 1)
+    if len(payload) > MAX_SNAPSHOT_BYTES:
+        raise ValueError("CWE snapshot exceeds size limit")
+    validate_snapshot(json.loads(payload))
+    return payload
+
+
+def _atomic_write(payload: bytes, destination: Path) -> None:
     staged = None
     try:
         with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as handle:
             staged = Path(handle.name)
-            handle.write(source.read_bytes())
+            handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(staged, destination)
@@ -92,12 +101,33 @@ def _atomic_copy(source: Path, destination: Path) -> None:
             staged.unlink(missing_ok=True)
 
 
+def _publish_locked(payload: bytes, output: Path) -> bool:
+    previous = output.with_suffix(output.suffix + ".previous")
+    try:
+        current = _read_valid_snapshot(output)
+    except (FileNotFoundError, ValueError, TypeError, RecursionError):
+        # Never replace a valid rollback copy with corrupt active bytes.
+        current = None
+    if current == payload:
+        return False
+    if current is not None:
+        _atomic_write(current, previous)
+    _atomic_write(payload, output)
+    return True
+
+
+def publish_snapshot(snapshot: dict, output: Path) -> bool:
+    """Validate and serialize publication, preserving a valid rollback copy."""
+    payload = _encode_snapshot(snapshot)
+    with _publication_lock(output):
+        return _publish_locked(payload, output)
+
+
 def rollback_snapshot(output: Path) -> None:
     previous = output.with_suffix(output.suffix + ".previous")
-    if not previous.is_file():
-        raise FileNotFoundError("No previous CWE snapshot")
-    restored = json.loads(previous.read_text(encoding="utf-8"))
-    publish_snapshot(restored, output)
+    with _publication_lock(output):
+        payload = _read_valid_snapshot(previous)
+        _publish_locked(payload, output)
 
 
 def main() -> None:

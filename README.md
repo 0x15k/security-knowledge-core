@@ -7,7 +7,7 @@ Independent, local-first provider of public security references. MASVS-Tool and 
 - Versioned `knowledge-reference/v1` query/result contracts from MASVS-Tool.
 - Bundled MITRE CWE 5.0 names, source attribution and archive digest.
 - Offline lookup through a Python provider and CLI.
-- Explicit snapshot update from a local official XML archive, atomic publication and one previous copy for rollback. Single writer only; concurrent refresh coordination is pending.
+- Explicit snapshot update from a local official XML archive, atomic publication and one previous copy for rollback. Cooperating local POSIX writers are serialized with a persistent lock file; corrupt active bytes cannot overwrite a valid rollback copy. Publication and rollback are supported on macOS/Linux local filesystems; distributed storage, Windows publication and host power-loss recovery are not verified.
 - No network access during lookup, no project evidence or private memory, no execution of external code.
 
 ```sh
