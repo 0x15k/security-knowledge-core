@@ -8,6 +8,7 @@ from unittest.mock import patch
 from security_knowledge_core.corpus import CorpusMismatchError, corpus_manifest
 from security_knowledge_core.graph import SQLiteGraphStore
 from security_knowledge_core.search import SQLiteReferenceSearch
+from security_knowledge_core.sqlite_manifest import read_manifest
 from security_knowledge_core.semantic import HybridReferenceSearch, SemanticReferenceSearch
 from security_knowledge_core.transport import ReferenceReadService, SearchUnavailable
 from test_graph import record
@@ -80,15 +81,15 @@ class CorpusTests(unittest.TestCase):
     def test_manifest_and_hits_share_read_snapshot_during_refresh(self):
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("PRAGMA journal_mode=WAL")
-        with patch("security_knowledge_core.search.corpus_manifest", side_effect=self._replace_during_manifest):
+        with patch("security_knowledge_core.search.read_manifest", side_effect=self._replace_during_manifest):
             result = self.hybrid.search("SQL", source_id="cwe")
         self.assertEqual(result["corpus_consistency"], "verified")
         self.assertEqual(result["hits"][0]["record"]["identifier"], "CWE-89")
         with self.assertRaises(CorpusMismatchError):
             self.hybrid.search("SQL", source_id="cwe")
 
-    def _replace_during_manifest(self, records):
-        manifest = corpus_manifest(records)
+    def _replace_during_manifest(self, db, source_id=None):
+        manifest = read_manifest(db, source_id)
         self.store.replace_source("cwe", [self.a])
         return manifest
 

@@ -6,7 +6,7 @@ import sqlite3
 from typing import Protocol
 
 from .contracts import KnowledgeRecord
-from .corpus import corpus_manifest
+from .sqlite_manifest import read_manifest
 from .registry import NAMESPACES
 
 
@@ -55,13 +55,7 @@ class SQLiteReferenceSearch:
             db.execute("BEGIN")
             manifest = None
             if include_manifest:
-                corpus_sql = "SELECT payload FROM records"
-                corpus_args = ()
-                if source_id is not None:
-                    corpus_sql += " WHERE source_id=?"
-                    corpus_args = (source_id,)
-                manifest = corpus_manifest(KnowledgeRecord.model_validate_json(payload)
-                                           for (payload,) in db.execute(corpus_sql, corpus_args))
+                manifest = read_manifest(db, source_id)
             rows = db.execute(sql, (*params, limit + 1)).fetchall()
         result = {"schema_version": "knowledge-reference-search/v1", "query": query,
                 "ranking": "bm25_lower_is_better", "truncated": len(rows) > limit,

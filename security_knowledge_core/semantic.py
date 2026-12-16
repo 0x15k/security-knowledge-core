@@ -90,6 +90,10 @@ class SemanticReferenceSearch:
                 raise ValueError("duplicate semantic reference identifier")
             identifiers.add(record.identifier)
             sources.append(source)
+        self._manifests = {None: corpus_manifest(candidates)}
+        for source_id in _SOURCES:
+            self._manifests[source_id] = corpus_manifest(
+                record for record, source in zip(candidates, sources) if source == source_id)
         documents = []
         for start in range(0, len(candidates), _BATCH_SIZE):
             batch = candidates[start:start + _BATCH_SIZE]
@@ -146,6 +150,9 @@ class SemanticReferenceSearch:
         return {d.record.identifier: d.record for d in self._documents
                 if source_id is None or source_id == d.source}
 
+    def manifest(self, source_id=None):
+        return dict(self._manifests[source_id])
+
     def search(self, query, *, source_id=None, limit=20):
         _validate(query, source_id, limit)
         documents = [d for d in self._documents if source_id is None or source_id == d.source]
@@ -187,7 +194,7 @@ class HybridReferenceSearch:
             if not callable(search_snapshot):
                 raise CorpusMismatchError("lexical adapter does not support corpus verification")
             lexical = search_snapshot(query, source_id=source_id, limit=self.candidate_limit)
-            if lexical.get("corpus_manifest") != corpus_manifest(corpus.values()):
+            if lexical.get("corpus_manifest") != self.semantic.manifest(source_id):
                 raise CorpusMismatchError("lexical and semantic corpora differ; rebuild the semantic index")
         else:
             lexical = self.lexical.search(query, source_id=source_id, limit=self.candidate_limit)

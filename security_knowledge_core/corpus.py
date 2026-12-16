@@ -13,6 +13,10 @@ class CorpusMismatchError(RuntimeError):
     """The retrieval branches cannot prove that their selected corpora agree."""
 
 
+class CorpusBudgetExceeded(CorpusMismatchError):
+    """The selected corpus exceeds strict verification limits."""
+
+
 def corpus_manifest(records: Iterable[KnowledgeRecord]) -> dict:
     """Hash complete canonical records, independent of iteration order."""
     entries = {}
@@ -24,7 +28,7 @@ def corpus_manifest(records: Iterable[KnowledgeRecord]) -> dict:
                              ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode()
         total += len(payload)
         if len(entries) >= MAX_RECORDS or total > MAX_BYTES:
-            raise CorpusMismatchError("corpus verification budget exceeded")
+            raise CorpusBudgetExceeded("corpus verification budget exceeded")
         entries[record.identifier] = sha256(payload).digest()
     digest = sha256(b"knowledge-corpus-manifest/v1\0")
     for identifier in sorted(entries):

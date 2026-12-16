@@ -7,6 +7,7 @@ from typing import Protocol
 
 from .contracts import KnowledgeRecord, ReferenceFound, ReferenceMiss, ReferenceQuery, ReferenceResult
 from .registry import NAMESPACES
+from .sqlite_manifest import ALL_SOURCES, GRAPH_VERSION, MANIFEST_SCHEMA, rebuild_manifests
 
 
 class GraphStore(Protocol):
@@ -43,6 +44,12 @@ CREATE TRIGGER IF NOT EXISTS records_fts_insert AFTER INSERT ON records BEGIN
 END;
 CREATE TRIGGER IF NOT EXISTS records_fts_delete AFTER DELETE ON records BEGIN
     DELETE FROM reference_fts WHERE identifier=old.identifier;
+END;
+CREATE TRIGGER IF NOT EXISTS records_fts_update AFTER UPDATE ON records BEGIN
+    DELETE FROM reference_fts WHERE identifier=old.identifier;
+    INSERT INTO reference_fts(identifier,title,statement,category)
+    VALUES (new.identifier, json_extract(new.payload,'$.title'),
+            json_extract(new.payload,'$.statement'), json_extract(new.payload,'$.category'));
 END;
 """
 
@@ -95,20 +102,28 @@ class SQLiteGraphStore(SQLiteGraphReader):
     """A rebuildable, source-partitioned reference index, not an evidence store."""
 
     def __init__(self, path: Path):
-        self.path = Path(path)
-        with closing(self._connect()) as db:
+        self.path = Path(path).resolve()
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1, 2):
+            if version not in (0, 1, 2, GRAPH_VERSION):
                 raise ValueError("unsupported graph storage version")
-            # Migration and backfill are atomic with respect to other writers.
-            db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + FTS_SCHEMA + """
-                INSERT INTO reference_fts(identifier,title,statement,category)
+            if version == GRAPH_VERSION:
+                return
+            # sqlite3.executescript would commit the active transaction; execute
+            # complete SQL statements instead, including multi-line triggers.
+            pending = ""
+            for line in (SCHEMA + FTS_SCHEMA + MANIFEST_SCHEMA).splitlines(keepends=True):
+                pending += line
+                if sqlite3.complete_statement(pending):
+                    db.execute(pending)
+                    pending = ""
+            db.execute("DELETE FROM reference_fts")
+            db.execute("""INSERT INTO reference_fts(identifier,title,statement,category)
                 SELECT identifier,json_extract(payload,'$.title'),
-                       json_extract(payload,'$.statement'),json_extract(payload,'$.category')
-                FROM records WHERE identifier NOT IN (SELECT identifier FROM reference_fts);
-                PRAGMA user_version=2;
-                COMMIT;
-            """)
+                       json_extract(payload,'$.statement'),json_extract(payload,'$.category') FROM records""")
+            rebuild_manifests(db)
+            db.execute(f"PRAGMA user_version={GRAPH_VERSION}")
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=5)
@@ -138,4 +153,5 @@ class SQLiteGraphStore(SQLiteGraphReader):
                 count += 1
             if not count:
                 raise ValueError("refusing empty source replacement")
+            rebuild_manifests(db, (source_id, ALL_SOURCES))
         return count
