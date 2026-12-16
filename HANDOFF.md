@@ -52,3 +52,11 @@ Claude Code should run only the validations not covered by Linux cloud: macOS AR
 Use the benchmark extra and an explicitly provisioned, trusted local copy of [Qdrant's BGE-small ONNX](https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q/tree/aa8f8b060edb00e03bfdd08813a2949946c8ba55), revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`. Run `HF_HUB_OFFLINE=1 python -m security_knowledge_core.benchmark --model-dir MODEL_DIR --k 10 --repeats 3`. The benchmark launches no services and uses only public bundled data and local ONNX inference.
 
 The [recorded run](benchmarks/2026-12-16-bge-small.json) includes snapshot/model hashes, platform, judgments, per-query ranks and timing. Linux CPU, 1,650 references; 10 editorial queries and 30 timed lookups per mode. Lexical / semantic / hybrid MRR@10: 0.300 / 0.383 / 0.483; median query times: 0.39 / 27.37 / 29.57 ms. Cold semantic build: 12.55 s; warm SQLite cache rebuild: 0.126 s. This is a small baseline, not evidence that hybrid always wins or proof of production scale. 108 tests passed against source and installed wheel with the MCP extra. macOS, concurrency/load and full consumer parity remain separate validation.
+
+### Targeted cloud consumer parity
+
+The published core wheel was installed outside its checkout. Exact consumer source blobs were independently hashed and tested in a minimal reconstruction, not as full products:
+- MASVS-Tool `96d2007cf58283a29828757f3b464fc4b84ccdc5`: `backend/tests/test_cwe_core_migration.py` — 4 passed with the SDK (full bundled CWE names and source attribution, six wire records); 3 passed and one SDK-parity test skipped without it.
+- ShellHunter `a361af7561dd0429f72d0b1f587026e9301f1308`: `tests/test_knowledge.py` — 5 passed with the SDK (public CWE parity); 4 passed and one SDK-parity test skipped without it.
+
+No product repo was changed. Keep both providers opt-in. These tests do not verify live OSV, packaging of either complete product, or a device. The Linux result does not need local repetition. For Claude Code on the Mac: verify ARM64 Python/SQLite FTS5 and the installed local model; verify full-product opt-in only if its checked-out revisions, dependencies or local packaging differ from cloud. Do not run device workflows for this core validation. Record exact SHAs, model revision, commands and outcomes in the handoff.
