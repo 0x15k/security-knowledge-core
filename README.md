@@ -244,3 +244,37 @@ from pathlib import Path
 from security_knowledge_core.search import SQLiteReferenceSearch
 results = SQLiteReferenceSearch(Path("public-knowledge.db")).search("SQL injection", limit=10)
 ```
+
+## Optional local Knowledge Explorer (development preview)
+
+Open a bounded, interactive reference graph without a separate Node build or CDN.
+Install the development wheel, ingest an explicit local graph, then launch:
+
+```sh
+python -m security_knowledge_core.ingest --db public.db
+security-knowledge-explorer --db public.db
+```
+
+Open http://127.0.0.1:8765/. The launcher opens the graph read-only. Search is
+lexical by default; use an approved local BGE model explicitly for semantic and
+hybrid modes (install the existing benchmark extra):
+
+```sh
+HF_HUB_OFFLINE=1 security-knowledge-explorer --db public.db --model-dir LOCAL_MODEL --embedding-cache vectors.db
+```
+
+The cache is a separate, optional writable file. Graph views are bounded to 120
+nodes and 300 documented assertions; the UI initially asks for 80 nodes. The
+overview samples connected references; use search to open other references.
+The neighborhood is a bounded breadth-first view. Unresolved endpoints and
+native advisory data outside the reference graph are not fabricated. The
+inspector uses the existing lookup contract. Search results are not inferred
+graph edges. Node positions and animated particles are for navigation, not
+severity, semantic distance, or live attack telemetry.
+
+This initial renderer uses local Canvas perspective projection of three-dimensional
+positions, not a GPU/WebGL engine. Rotate, pan, zoom, switch 2D/3D, filter visible
+families, inspect nodes and export the visible subgraph. No frontend dependency
+or automatic model download is required. Browser/GPU performance, native advisory
+graph integration, multilingual UI and large-graph visualization remain future work.
+The ordinary REST and MCP launchers are unchanged and do not expose Explorer.

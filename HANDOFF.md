@@ -182,3 +182,31 @@ HF_HUB_OFFLINE=1 "$VALIDATION_DIR/venv/bin/python" transport_bge.py --model-dir 
 ```
 
 Provision the model in `$VALIDATION_DIR/model` from the pinned revision and compare all seven hashes with `benchmarks/2026-12-16-bge-small.json` before running inference. The taxonomy and advisory scripts additionally require the hash-pinned public inputs described above; the SQLite script uses only bundled data. This completes the scoped Core 0.1.0 macOS release acceptance; future product integrations, public hosting, larger relevance studies and production load remain separate work.
+
+## v0.2.0.dev0 — first optional Knowledge Explorer slice
+
+Added a separate local launcher and packaged offline HTML/CSS/JS assets. The
+graph endpoint derives only explicit assertions from a single bounded public
+SQLite corpus read, retains asserting-record attribution, omits unresolved
+endpoints, and applies the existing response budget. The default REST/MCP
+launchers remain unchanged. The UI uses Canvas perspective projection, not
+Three.js/WebGL; it offers orbit, pan, zoom, 2D/3D, source filters, lexical
+search, reference inspection, neighborhood focus, and JSON export. Existing
+semantic/hybrid modes are available only with an explicitly provisioned local
+model; no semantic similarity is drawn as a documented graph relation.
+
+Linux source suite: 143 tests, including new bounded view, attribution,
+read-only/opt-in HTTP and budget regressions. The bundled catalog ingested
+984 CWE and 666 OWASP records; the 80-node overview returned 207 assertions,
+MASWE-0006 returned 255, CWE-312 returned 277. JS syntax was checked. Chromium
+launch in this cloud environment failed because the browser executable was not
+installed (the wrapper points to a missing binary); visual interaction and FPS
+have not been verified. Optional real-model UI runs are also pending. No changes
+to other repositories or main were made. This is a development preview, not a
+v0.2.0 release.
+
+The v0.2.0.dev0 wheel includes all three UI assets. Installed-wheel regression
+from an external directory also passed all 143 tests using a virtual environment
+with the cloud's preinstalled third-party dependencies (not a fully isolated
+dependency resolution). The existing MCP/Pydantic warning remains in this
+environment.

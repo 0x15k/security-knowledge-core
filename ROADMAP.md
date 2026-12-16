@@ -41,3 +41,13 @@ Cloud release acceptance: 140 tests from source and wheel; real-model sustained 
 The remaining Core host check is complete at base commit `381623e5fe989f926ff4433f38474290e8571b46`. On an Apple M4 Pro, the installed wheel passed all 140 tests with the MCP and benchmark extras, `pip check`, SQLite FTS5 and bundled ingestion. Hash-pinned BGE-small reproduced the lexical, semantic and strict hybrid relevance baseline; persistent embeddings rebuilt from cache. Real CAPEC/ATT&CK catalogs passed cross-mode checks, REST and MCP matched direct SDK results, and the 1,800-request loopback run plus 5,000 concurrent SQLite reads completed without mismatches. See [the acceptance record](benchmarks/2026-12-16-macos-arm64-acceptance.json) and [HANDOFF](HANDOFF.md) for versions, hashes, commands and limits.
 
 Core 0.1.0 is accepted as a local-first, opt-in public-reference SDK on the tested macOS ARM64 and Linux hosts. Future consumer adoption, production hosting and wider search-quality evaluation remain independent roadmap work; this acceptance does not change provider defaults or native advisory applicability rules.
+
+## v0.2.0 development — Knowledge Explorer
+
+Initial optional loopback UI: bounded reference graph read from one SQLite
+snapshot, graph overview and neighborhoods, existing lexical lookup/search,
+optional existing local embedding modes, source filters, Canvas perspective
+rendering, 2D/3D camera and JSON subgraph export. It does not change the v0.1.0
+default transports. Next: physical-browser acceptance and measured performance,
+richer clustering and graph navigation, scalable WebGL rendering if justified,
+native advisory graph projections and larger-corpus validation.

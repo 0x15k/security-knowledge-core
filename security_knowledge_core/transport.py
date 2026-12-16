@@ -1,5 +1,6 @@
 """Optional local read-only REST and MCP adapters for the same reference SDK."""
 import argparse
+from importlib.resources import files
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
@@ -42,6 +43,10 @@ class ReferenceReadService:
         self._max_response_bytes = max_response_bytes
         self._registry = registry
         self._search = {"lexical": lexical, "semantic": semantic, "hybrid": hybrid}
+
+    @property
+    def search_modes(self) -> tuple[str, ...]:
+        return tuple(mode for mode, index in self._search.items() if index is not None)
 
     def _bounded_payload(self, payload: dict) -> dict:
         size = 0
@@ -114,7 +119,7 @@ class _BoundedLocalHTTPServer(ThreadingMixIn, _LocalHTTPServer):
 
 
 def make_http_server(service: ReferenceReadService, *, port: int = 8765,
-                     max_workers: int = 1) -> HTTPServer:
+                     max_workers: int = 1, explorer=None) -> HTTPServer:
     """Local read-only server; opt-in worker concurrency requires thread-safe providers."""
     if type(max_workers) is not int or not 1 <= max_workers <= 8:
         raise ValueError("REST workers must be between 1 and 8")
@@ -137,6 +142,18 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
             if self.command != "HEAD":
                 self.wfile.write(data)
 
+        def _asset(self, name, mime):
+            data = files("security_knowledge_core").joinpath("explorer_assets", name).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            self.wfile.write(data)
+
         def do_GET(self):
             try:
                 if len(self.path) > 2048 or not self.path.startswith("/") or self.path.startswith("//"):
@@ -148,6 +165,32 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                     self._reply(403, {"error": "local_request_required"})
                     return
                 parsed = urlsplit(self.path)
+                if explorer is not None:
+                    assets = {"/": ("index.html", "text/html; charset=utf-8"),
+                              "/explorer.js": ("explorer.js", "text/javascript; charset=utf-8"),
+                              "/explorer.css": ("explorer.css", "text/css; charset=utf-8")}
+                    if parsed.path in assets and not parsed.query:
+                        self._asset(*assets[parsed.path])
+                        return
+                    if parsed.path == "/v1/explorer/capabilities" and not parsed.query:
+                        self._reply(200, {"schema_version": "knowledge-explorer-capabilities/v1",
+                                          "search_modes": service.search_modes})
+                        return
+                    if parsed.path == "/v1/explorer/graph":
+                        params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,
+                                          max_num_fields=2, errors="strict")
+                        if set(params) - {"center", "limit"} or any(len(v) != 1 for v in params.values()):
+                            raise ValueError("invalid graph parameters")
+                        limit = params.get("limit", ["80"])[0]
+                        if not re.fullmatch(r"[0-9]{1,3}", limit):
+                            raise ValueError("invalid graph limit")
+                        try:
+                            result = explorer.graph(center=params.get("center", [None])[0], limit=int(limit))
+                        except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
+                            raise SearchUnavailable("graph unavailable") from exc
+                        self._reply(404 if result["status"] == "not_found" else 200,
+                                    service._bounded_payload(result))
+                        return
                 match = re.fullmatch(r"/v1/references/([A-Za-z0-9-]{1,96})", parsed.path)
                 if match and not parsed.query:
                     result = service.lookup(match[1])

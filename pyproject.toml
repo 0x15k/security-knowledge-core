@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "security-knowledge-core"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "Independent local-first public security reference provider"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.10,<3"]
@@ -15,10 +15,11 @@ benchmark = ["fastembed==0.10.0"]
 
 [project.scripts]
 security-knowledge = "security_knowledge_core.cli:main"
+security-knowledge-explorer = "security_knowledge_core.explorer:main"
 security-advisory-search = "security_knowledge_core.advisory_cli:main"
 
 [tool.setuptools.packages.find]
 include = ["security_knowledge_core*"]
 
 [tool.setuptools.package-data]
-security_knowledge_core = ["data/*.json"]
+security_knowledge_core = ["data/*.json", "explorer_assets/*.html", "explorer_assets/*.css", "explorer_assets/*.js"]

@@ -1,0 +1,120 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("universe"), ctx = canvas.getContext("2d");
+const palette = ["#38bdf8","#f472b6","#a78bfa","#fbbf24","#34d399","#fb7185","#60a5fa","#f97316"];
+const hash = s => [...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+const family = n => n.id.split("-")[0];
+const groupColors = new Map();
+const color = n => groupColors.get(family(n))||palette[hash(family(n))%palette.length];
+let graph={nodes:[],edges:[]},positions=new Map(),projected=[],selected=null,hidden=new Set(),searchResults=null;
+let width=0,height=0,yaw=-.3,pitch=.18,zoom=1,panX=0,panY=0,flat=false;
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+let spinning=!reduced.matches,drag=null,graphRequest=0,detailRequest=0,searchRequest=0,lastTime=0;
+const status = s => {$("status").textContent=s;};
+function element(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
+async function get(path,params={}){
+ const url=new URL(path,location.origin);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
+ const res=await fetch(url,{cache:"no-store"});const data=await res.json();
+ if(!res.ok)throw Error(data.error||data.status||("HTTP "+res.status));return data;
+}
+function visible(){return graph.nodes.filter(n=>!hidden.has(family(n)));}
+function layout(nodes,edges){
+ const p=new Map(), groups=[...new Set(nodes.map(family))].sort();
+ for(const n of nodes){const i=groups.indexOf(family(n)),a=i*2*Math.PI/groups.length,h=hash(n.id),b=(h%360)*Math.PI/180,r=35+(h%49);
+ p.set(n.id,{x:Math.cos(a)*130+Math.cos(b)*r,y:Math.sin(a)*95+Math.sin(b)*r,z:((h>>>9)%180)-90});}
+ const links=[...new Map(edges.map(e=>[[e.from,e.to].sort().join("|"),e])).values()];
+ // Small, bounded force relaxation in three dimensions, not semantic distance.
+ for(let t=0;t<65;t++){
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=p.get(nodes[i].id),b=p.get(nodes[j].id),x=a.x-b.x,y=a.y-b.y,z=a.z-b.z,d=Math.max(4,Math.hypot(x,y,z)),f=Math.min(2,500/(d*d));a.x+=x/d*f;a.y+=y/d*f;a.z+=z/d*f;b.x-=x/d*f;b.y-=y/d*f;b.z-=z/d*f;}
+  for(const e of links){const a=p.get(e.from),b=p.get(e.to);if(!a||!b)continue;const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d=Math.max(1,Math.hypot(x,y,z)),f=(d-58)*.022;a.x+=x/d*f;a.y+=y/d*f;a.z+=z/d*f;b.x-=x/d*f;b.y-=y/d*f;b.z-=z/d*f;}
+  for(const a of p.values()){a.x*=.993;a.y*=.993;a.z*=.993;}
+ }
+ return p;
+}
+function renderSources(){
+ const box=$("sources");box.replaceChildren();
+ const groups=new Map();for(const n of graph.nodes)groups.set(family(n),(groups.get(family(n))||0)+1);
+ for(const [name,count] of [...groups].sort()){
+  const row=element("label",null,"source"),check=element("input");check.type="checkbox";check.checked=!hidden.has(name);
+  check.addEventListener("change",()=>{if(check.checked)hidden.delete(name);else hidden.add(name);renderItems();renderCounts();});
+  const sw=element("i",null,"swatch");sw.style.backgroundColor=groupColors.get(name);
+  row.append(check,sw,element("span",name),element("span",count));box.append(row);
+ }
+}
+function renderItems(){
+ const box=$("items");box.replaceChildren();
+ const list=searchResults||visible();
+ for(const n of list){const btn=element("button",null,"item"+(selected===n.id?" active":""));btn.append(element("strong",n.id),element("small",n.title||n.kind||"Reference"));
+ btn.addEventListener("click",()=>searchResults?loadGraph(n.id):inspect(n.id));box.append(btn);}
+ if(!list.length)box.append(element("p","No matching references.","muted"));
+}
+function renderCounts(){const shown=new Set(visible().map(n=>n.id));const count=graph.edges.filter(e=>shown.has(e.from)&&shown.has(e.to)).length;
+ $("counts").textContent=shown.size+" nodes · "+count+" documented assertions"+(graph.truncated?" · bounded view":"");}
+function reset(){yaw=-.3;pitch=.18;zoom=1;panX=0;panY=0;}
+async function loadGraph(center=null){
+ const token=++graphRequest;++searchRequest;++detailRequest;searchResults=null;status("Loading graph…");
+ try{const data=await get("/v1/explorer/graph",center?{center,limit:80}:{limit:80});if(token!==graphRequest)return;
+ graph=data;groupColors.clear();[...new Set(data.nodes.map(family))].sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();renderSources();renderItems();renderCounts();
+ $("view-name").textContent=center||"Universe";status("");if(center)inspect(center);else $("details").replaceChildren(element("p","Select a node to inspect its reference and documented relationships.","muted"));
+ }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);}
+}
+function addField(box,label,value){if(value==null||value==="")return;box.append(element("div",label,"detail-label"),element("div",String(value),"detail-value"));}
+async function inspect(id){
+ selected=id;renderItems();const token=++detailRequest,box=$("details");box.replaceChildren(element("p","Loading reference…","muted"));
+ try{const data=await get("/v1/references/"+encodeURIComponent(id));if(token!==detailRequest)return;const n=data.record;
+ box.replaceChildren(element("div",n.identifier,"detail-id"),element("div",n.title||n.identifier,"detail-title"));
+ if(n.statement)box.append(element("p",n.statement,"muted"));
+ addField(box,"Kind",n.kind);addField(box,"Category",n.category);addField(box,"Platform",n.platform||(n.platforms||[]).join(", "));addField(box,"Lifecycle",n.lifecycle_status);
+ addField(box,"Source",n.source?.name);addField(box,"Revision",n.source?.revision);addField(box,"Archive SHA-256",n.source?.archive_sha256);
+ if(n.uri){try{const url=new URL(n.uri);if(url.protocol==="https:"){const a=element("a","Official reference ↗");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";box.append(a)}}catch{}}
+ const actions=element("div",null,"detail-actions"),focus=element("button","Expand neighborhood");focus.onclick=()=>loadGraph(id);actions.append(focus);box.append(actions);
+ const list=graph.edges.filter(e=>e.from===id||e.to===id);box.append(element("h2","Relationships in view"));
+ if(!list.length)box.append(element("p","No documented edges in this view.","muted"));
+ for(const e of list){const other=e.from===id?e.to:e.from,row=element("div",null,"rel"),b=element("button",other);b.onclick=()=>inspect(other);
+ row.append(element("div",e.relation+" · "+(e.from===id?"outgoing":"incoming")),b,element("div","Asserted by "+e.asserted_by,"muted"));box.append(row);}
+ }catch(e){if(token===detailRequest)box.replaceChildren(element("p","Reference unavailable: "+e.message,"muted"));}
+}
+$("search").addEventListener("submit",async e=>{e.preventDefault();const q=$("query").value.trim();if(!q)return;const token=++searchRequest;++graphRequest;status("Searching local index…");
+ try{const data=await get("/v1/search",{q,limit:30,mode:$("mode").value});if(token!==searchRequest)return;searchResults=data.hits.map(h=>({id:h.record.identifier,title:h.record.title,kind:h.record.kind}));renderItems();status(searchResults.length+" "+$("mode").value+" results — select a reference");}catch(e){if(token===searchRequest)status("Search unavailable: "+e.message);}
+});
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);width=r.width;height=r.height;canvas.width=Math.max(1,width*d);canvas.height=Math.max(1,height*d);ctx.setTransform(d,0,0,d,0,0);}
+new ResizeObserver(resize).observe(canvas);resize();
+const stars=Array.from({length:150},(_,i)=>[(hash("x"+i)%1000)/1000,(hash("y"+i)%1000)/1000,0.4+(i%5)*.13]);
+function project(n){const p=positions.get(n.id);if(!p)return null;let x=p.x,y=p.y,z=p.z;
+ if(!flat){const a=x*Math.cos(yaw)-z*Math.sin(yaw),b=x*Math.sin(yaw)+z*Math.cos(yaw);x=a;const c=y*Math.cos(pitch)-b*Math.sin(pitch);z=y*Math.sin(pitch)+b*Math.cos(pitch);y=c;}else z=0;
+ const perspective=650/(650-Math.min(350,z)),s=Math.min(width/470,height/420)*zoom*perspective;
+ return {n,x:width/2+x*s+panX,y:height/2+y*s+panY,z,r:Math.min(10,Math.max(2.8,3+Math.sqrt(n.degree||0)*.65))*perspective};
+}
+function draw(time){
+ const dt=Math.min(35,time-lastTime||16);lastTime=time;if(spinning&&!flat&&!drag)yaw+=dt*.00016;
+ ctx.clearRect(0,0,width,height);if(!width||!height){requestAnimationFrame(draw);return;}
+ const grad=ctx.createRadialGradient(width*.5,height*.5,10,width*.5,height*.5,Math.max(width,height)*.75);grad.addColorStop(0,"#13243b");grad.addColorStop(1,"#050914");ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
+ for(const [x,y,r] of stars){ctx.fillStyle="#56729250";ctx.beginPath();ctx.arc(x*width,y*height,r,0,Math.PI*2);ctx.fill();}
+ projected=visible().map(project).filter(Boolean);const map=new Map(projected.map(p=>[p.n.id,p]));const adjacent=new Set([selected]);
+ graph.edges.forEach((e,i)=>{const a=map.get(e.from),b=map.get(e.to);if(!a||!b)return;const active=e.from===selected||e.to===selected;if(active){adjacent.add(e.from);adjacent.add(e.to);}
+ const ac=color(a.n),bc=color(b.n);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=active?1.5:.65;const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,ac+(active?"cc":"44"));g.addColorStop(1,bc+(active?"cc":"44"));ctx.strokeStyle=g;ctx.stroke();
+ if(spinning&&!reduced.matches){const f=(time*.00027+i*.137)%1;ctx.fillStyle=bc;ctx.beginPath();ctx.arc(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,active?2.5:1.25,0,Math.PI*2);ctx.fill();}
+ });
+ for(const p of [...projected].sort((a,b)=>a.z-b.z)){const c=color(p.n),active=p.n.id===selected;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(active?1.3:1),0,Math.PI*2);ctx.shadowColor=c;ctx.shadowBlur=active?19:8;ctx.fillStyle=c;ctx.fill();ctx.shadowBlur=0;
+ if(active){ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,0,Math.PI*2);ctx.stroke();}
+ if(active||adjacent.has(p.n.id)||projected.length<=35||p.n.degree>=12||zoom>1.5){ctx.font=active?"600 12px monospace":"10px monospace";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.strokeStyle="#050914";ctx.lineWidth=3;ctx.strokeText(p.n.id,p.x,p.y-p.r-5);ctx.fillStyle=active?"#fff":"#b5c5da";ctx.fillText(p.n.id,p.x,p.y-p.r-5);}
+ }
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:0,pan:e.shiftKey||flat};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.pan){panX+=dx;panY+=dy;}else{yaw+=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008));}});
+canvas.addEventListener("pointerup",e=>{if(drag&&drag.moved<8){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,dist=Infinity;for(const p of projected){const d=Math.hypot(p.x-x,p.y-y);if(d<dist&&d<Math.max(14,p.r+5)){best=p;dist=d;}}if(best)inspect(best.n.id);}drag=null;});
+canvas.addEventListener("pointercancel",()=>{drag=null;});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.35,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));},{passive:false});
+$("overview").onclick=()=>loadGraph();$("reset").onclick=reset;
+$("dimension").onclick=()=>{flat=!flat;$("dimension").textContent=flat?"3D view":"2D view";reset();};
+function spinLabel(){$("rotate").textContent=spinning?"Pause rotation":"Resume rotation";}
+$("rotate").onclick=()=>{spinning=!spinning;spinLabel();};spinLabel();
+reduced.addEventListener("change",e=>{if(e.matches){spinning=false;spinLabel();}});
+$("fullscreen").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector(".stage").requestFullscreen().catch(()=>status("Fullscreen unavailable"));};
+$("export").onclick=()=>{const nodes=visible(),ids=new Set(nodes.map(n=>n.id));const data={...graph,nodes,edges:graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),truncated:graph.truncated||nodes.length!==graph.nodes.length};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=element("a");a.href=url;a.download="knowledge-subgraph.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+get("/v1/explorer/capabilities").then(data=>{
+ for(const mode of data.search_modes){if(mode==="lexical")continue;const opt=element("option",mode);opt.value=mode;$("mode").append(opt);}
+}).catch(()=>{});
+loadGraph();
