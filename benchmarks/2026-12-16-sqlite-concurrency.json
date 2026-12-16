@@ -1,0 +1,53 @@
+{
+  "base": "9b1c836a942c143ec671da0ea5aca6da17f32e4d",
+  "runs": [
+    {
+      "corpus": {
+        "cwe": 984,
+        "owasp": 666
+      },
+      "cwe_replacement": {
+        "count": 12,
+        "max_ms": 477.695,
+        "p50_ms": 254.977,
+        "p95_ms": 477.695
+      },
+      "fts_and_manifest": {
+        "count": 1000,
+        "max_ms": 22.11,
+        "p50_ms": 1.511,
+        "p95_ms": 2.567
+      },
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "python": "3.12.16",
+      "readers": 4,
+      "reads_per_reader": 250,
+      "source_replacements": 12,
+      "sqlite": "3.55.0"
+    },
+    {
+      "corpus": {
+        "cwe": 984,
+        "owasp": 666
+      },
+      "cwe_replacement": {
+        "count": 24,
+        "max_ms": 1581.628,
+        "p50_ms": 252.762,
+        "p95_ms": 1314.962
+      },
+      "fts_and_manifest": {
+        "count": 4000,
+        "max_ms": 14.21,
+        "p50_ms": 5.718,
+        "p95_ms": 8.116
+      },
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "python": "3.12.16",
+      "readers": 8,
+      "reads_per_reader": 500,
+      "source_replacements": 24,
+      "sqlite": "3.55.0"
+    }
+  ]
+}

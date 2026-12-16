@@ -17,3 +17,5 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 REST and MCP now apply the same 1 MiB compact-JSON budget to a reference result. Oversized results fail explicitly and are never silently truncated. The limit does not include the MCP envelope or constrain memory inside a provider.
 
 The read-service composition now accepts an explicit embedding provider and optional cache over the configured SQLite graph. Lookup, FTS, semantic and strict hybrid search use the same catalog source. The CLI still defaults to lexical-only with no model download; native advisory providers preserve their separate contracts.
+
+The first [mixed SQLite load check](benchmarks/2026-12-16-sqlite-concurrency.json) verified 5,000 FTS reads against concurrent catalog replacements with no mixed generations. This tests SQLite/FTS and manifest reads, not model inference, service throughput or production scale.
