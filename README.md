@@ -69,3 +69,12 @@ Example cron entry (replace paths with your installed environment and private sn
 ```
 
 Use an external scheduler and configure log rotation, failure monitoring and execution deadlines at deployment. No job is installed automatically. Only local POSIX publication has been tested; live upstream access, deployment and scheduler behavior remain pending. Future sources should implement the same refresh-result envelope and retain source-specific validation, not introduce separate schedulers.
+
+## OSV advisory queries (explicit online opt-in)
+
+```python
+from security_knowledge_core.osv import query_package
+result = query_package("jinja2", "2.4.1", "PyPI")
+```
+
+Adapted from MASVS-Tool's existing OSV provider (blob e4f5de8a4f41c77ae173a07119132c6db8e30afb). The SDK uses the [official OSV query protocol](https://google.github.io/osv.dev/post-v1-query/), preserves native advisory records, and handles bounded pagination. The envelope contains response-page digests, not archived raw responses or proof of origin. It returns an empty list only for a successful complete query; incomplete, conflicting or invalid responses raise AdvisoryUnavailable. The compatibility facade OSVProvider retains the existing get_vulnerabilities(package_name, version, ecosystem) signature. The package coordinates are sent to OSV only on explicit invocation: never call it for private dependencies without operator consent. A matched advisory is not proof of reachability or exploitability. No offline advisory cache, batch lookup, periodic OSV feed or MASVS consumer migration is implemented yet. Tests exercise synthetic pages; live API transport remains unverified.
