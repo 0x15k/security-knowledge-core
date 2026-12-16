@@ -1,0 +1,12 @@
+{
+  "backend": "WebGL 2",
+  "browser": "158.0.8127.0",
+  "software": true,
+  "exported_nodes": 16,
+  "page_errors": [],
+  "status": "ok",
+  "frame_samples": 35,
+  "frame_median_ms": 16.7,
+  "frame_p95_ms": 133.4,
+  "notes": "Single 1.2-second animation sample on software graphics in cloud. WebGPU initialized on an emulated adapter but failed context/pipeline checks; automatic mode now avoids identifiable software WebGPU adapters. This is browser acceptance of WebGL 2 and Canvas, not hardware WebGPU performance."
+}

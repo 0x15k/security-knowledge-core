@@ -160,8 +160,13 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                     raise ValueError("invalid request target")
                 # Reject arbitrary browser Host and Origin headers even on loopback.
                 authority = self.headers.get("Host", "")
+                origin = self.headers.get("Origin")
+                # ES module fetches carry Origin even when same-origin. Permit
+                # exclusively the opt-in module's exact local origin, not APIs.
+                same_origin_module = (explorer is not None and self.path == "/explorer_gpu.js"
+                                      and origin == f"http://{authority}")
                 if (not re.fullmatch(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", authority)
-                        or self.headers.get("Origin") is not None):
+                        or (origin is not None and not same_origin_module)):
                     self._reply(403, {"error": "local_request_required"})
                     return
                 parsed = urlsplit(self.path)
@@ -169,13 +174,18 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                     assets = {"/": ("index.html", "text/html; charset=utf-8"),
                               "/explorer.js": ("explorer.js", "text/javascript; charset=utf-8"),
                               "/explorer_graph.js": ("explorer_graph.js", "text/javascript; charset=utf-8"),
+                              "/explorer_gpu.js": ("explorer_gpu.js", "text/javascript; charset=utf-8"),
                               "/explorer.css": ("explorer.css", "text/css; charset=utf-8")}
                     if parsed.path in assets and not parsed.query:
-                        self._asset(*assets[parsed.path])
+                        if not files("security_knowledge_core").joinpath("explorer_assets", assets[parsed.path][0]).is_file():
+                            self._reply(404, {"error": "not_found"})
+                        else:
+                            self._asset(*assets[parsed.path])
                         return
                     if parsed.path == "/v1/explorer/capabilities" and not parsed.query:
                         self._reply(200, {"schema_version": "knowledge-explorer-capabilities/v1",
-                                          "search_modes": service.search_modes})
+                                          "search_modes": service.search_modes,
+                                          "gpu_renderer": files("security_knowledge_core").joinpath("explorer_assets", "explorer_gpu.js").is_file()})
                         return
                     if parsed.path == "/v1/explorer/graph":
                         params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,

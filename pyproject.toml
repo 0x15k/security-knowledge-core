@@ -22,4 +22,4 @@ security-advisory-search = "security_knowledge_core.advisory_cli:main"
 include = ["security_knowledge_core*"]
 
 [tool.setuptools.package-data]
-security_knowledge_core = ["data/*.json", "explorer_assets/*.html", "explorer_assets/*.css", "explorer_assets/*.js"]
+security_knowledge_core = ["data/*.json", "explorer_assets/*.html", "explorer_assets/*.css", "explorer_assets/*.js", "explorer_assets/*.txt"]

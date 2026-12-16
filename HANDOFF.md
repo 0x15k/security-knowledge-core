@@ -234,3 +234,27 @@ testing. No native advisory graph integration or GPU engine has been added.
 The development wheel was rebuilt and all 144 Python tests also passed outside
 the checkout with the environment-provided dependencies. The four Node tests
 are source-level checks.
+
+## Explorer GPU renderer increment
+
+Pinned Three.js 0.187.0 and esbuild 0.28.2 with npm integrity lock and local
+bundle plus MIT license. The renderer uses true perspective 3D world geometry,
+batched instanced glow nodes/particles and vertex-colored line segments, while
+selection, labels, minimap and controls remain independent of graphics backend.
+Auto avoids identifiable emulated WebGPU adapters, then prefers WebGL 2;
+context errors recover to the next supported backend and Canvas remains
+available. ES module fetch is permitted only for the exact same loopback
+origin and path; reference APIs retain the stricter Origin rejection.
+Existing source and installed-package tests cover read-only routes.
+
+Chromium 158.0.8127.0 ran with a provisioned software renderer. Actual browser
+acceptance passed WebGL 2, clustering, search, neighborhood depth, 2D/3D and
+JSON export, with zero page errors, then switched to Canvas. One short
+animation sample of 35 browser frames recorded median 16.7 ms / p95 133.4 ms;
+this is not representative hardware FPS. An emulated WebGPU attempt initialized
+but lost its context/pipeline; a physical Mac or other GPU host must validate
+WebGPU before release. See the benchmark JSON and screenshot.
+
+The rebuilt wheel with the GPU module and license also passed all 144 Python
+tests outside the checkout using the environment-provided dependencies. Four
+Node source/UI-wiring tests passed.

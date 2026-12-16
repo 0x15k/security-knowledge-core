@@ -295,3 +295,30 @@ and assertions. Family views can have no edges (for example the bundled CWE
 names alone); expanding individual references can reveal cross-family links.
 Animation can be paused; a paused idle scene does not redraw. No additional
 frontend dependencies were introduced.
+
+### Modern GPU renderer
+
+The development distribution now includes a local Three.js 0.187.0 module
+using WebGPURenderer. Auto prefers WebGPU on a suitable non-emulated adapter,
+then WebGL 2, then Canvas. The renderer selector also allows forcing WebGL 2 or
+Canvas. The original view state, selection, minimap and exported references
+remain independent of the graphics backend. Assets and third-party license
+are bundled in the wheel; the browser needs no CDN. Only maintainers rebuilding
+the bundle need Node and npm:
+
+```sh
+npm ci --prefix explorer_frontend
+npm run build --prefix explorer_frontend
+```
+
+The exact dependency versions and integrity hashes are locked. Browser smoke
+can be reproduced with optional Playwright and a provisioned Chromium:
+
+```sh
+python -m benchmarks.explorer_browser --mode auto
+```
+
+See [browser acceptance](benchmarks/2026-12-16-explorer-browser.json) and
+[actual WebGL screenshot](benchmarks/explorer-webgl-preview.jpg).
+Hardware WebGPU acceptance and larger graph measurements remain distinct
+from the software-renderer smoke test.

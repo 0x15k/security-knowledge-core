@@ -7,6 +7,7 @@ const family = n => n.id.split("-")[0];
 const groupColors = new Map();
 const color = n => groupColors.get(family(n))||palette[hash(family(n))%palette.length];
 let graph={nodes:[],edges:[]},positions=new Map(),projected=[],selected=null,hidden=new Set(),searchResults=null;
+let gpu=null,gpuAvailable=false,gpuRequest=0;
 let clustered=false,scene={nodes:[],edges:[]},scenePositions=new Map(),dirty=true,miniMap=null;
 let width=0,height=0,yaw=-.3,pitch=.18,zoom=1,panX=0,panY=0,flat=false;
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,7 +64,7 @@ function reset(){yaw=-.3;pitch=.18;zoom=1;panX=0;panY=0;dirty=true;}
 async function loadGraph(center=null,familyFilter=null){
  const token=++graphRequest;++searchRequest;++detailRequest;searchResults=null;status("Loading graph…");
  try{const data=await get("/v1/explorer/graph",center?{center,limit:80,depth:$("depth").value}:familyFilter?{family:familyFilter,limit:80}:{limit:80});if(token!==graphRequest)return;
- graph=data;if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();renderSources();renderItems();renderCounts();
+ graph=data;if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();if(center)fitCamera();renderSources();renderItems();renderCounts();
  $("view-name").textContent=center||familyFilter||"Universe";status("");if(center)inspect(center);else $("details").replaceChildren(element("p","Select a node to inspect its reference and documented relationships.","muted"));
  }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);}
 }
@@ -93,7 +94,7 @@ const stars=Array.from({length:150},(_,i)=>[(hash("x"+i)%1000)/1000,(hash("y"+i)
 function project(n){const p=scenePositions.get(n.id);if(!p)return null;let x=p.x,y=p.y,z=p.z;
  if(!flat){const a=x*Math.cos(yaw)-z*Math.sin(yaw),b=x*Math.sin(yaw)+z*Math.cos(yaw);x=a;const c=y*Math.cos(pitch)-b*Math.sin(pitch);z=y*Math.sin(pitch)+b*Math.cos(pitch);y=c;}else z=0;
  const perspective=650/(650-Math.min(350,z)),s=Math.min(width/470,height/420)*zoom*perspective;
- return {n,x:width/2+x*s+panX,y:height/2+y*s+panY,z,r:(n.kind==="cluster"?Math.min(26,10+Math.sqrt(n.count)*2):Math.min(10,Math.max(2.8,3+Math.sqrt(n.degree||0)*.65)))*perspective};
+ return {n,x:width/2+x*s+panX,y:height/2+y*s+panY,z,worldX:x,worldY:-y,worldZ:Math.min(350,z),r:(n.kind==="cluster"?Math.min(26,10+Math.sqrt(n.count)*2):Math.min(10,Math.max(2.8,3+Math.sqrt(n.degree||0)*.65)))*perspective};
 }
 function drawMini(map){
  const mw=mini.clientWidth,mh=mini.clientHeight;if(!mw||!mh)return;
@@ -110,17 +111,31 @@ function draw(time){
  if(spinning&&!flat&&!drag)yaw+=dt*.00016;
  dirty=false;
  ctx.clearRect(0,0,width,height);if(!width||!height){requestAnimationFrame(draw);return;}
- const grad=ctx.createRadialGradient(width*.5,height*.5,10,width*.5,height*.5,Math.max(width,height)*.75);grad.addColorStop(0,"#13243b");grad.addColorStop(1,"#050914");ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
+ if(!gpu){const grad=ctx.createRadialGradient(width*.5,height*.5,10,width*.5,height*.5,Math.max(width,height)*.75);grad.addColorStop(0,"#13243b");grad.addColorStop(1,"#050914");ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);}
  for(const [x,y,r] of stars){ctx.fillStyle="#56729250";ctx.beginPath();ctx.arc(x*width,y*height,r,0,Math.PI*2);ctx.fill();}
  projected=scene.nodes.map(project).filter(Boolean);const map=new Map(projected.map(p=>[p.n.id,p]));const adjacent=new Set([selected]);
  scene.edges.forEach((e,i)=>{const a=map.get(e.from),b=map.get(e.to);if(!a||!b)return;const active=e.from===selected||e.to===selected;if(active){adjacent.add(e.from);adjacent.add(e.to);}
+ if(gpu)return;
  const ac=color(a.n),bc=color(b.n);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=clustered?Math.min(6,1+Math.log2(e.count||1)):active?1.5:.65;const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,ac+(active?"cc":"44"));g.addColorStop(1,bc+(active?"cc":"44"));ctx.strokeStyle=g;ctx.stroke();
  if(spinning&&!reduced.matches){const f=(time*.00027+i*.137)%1;ctx.fillStyle=bc;ctx.beginPath();ctx.arc(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,active?2.5:1.25,0,Math.PI*2);ctx.fill();}
  });
- for(const p of [...projected].sort((a,b)=>a.z-b.z)){const c=color(p.n),active=p.n.id===selected;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(active?1.3:1),0,Math.PI*2);ctx.shadowColor=c;ctx.shadowBlur=active?19:8;ctx.fillStyle=c;ctx.fill();ctx.shadowBlur=0;
+ for(const p of [...projected].sort((a,b)=>a.z-b.z)){const c=color(p.n),active=p.n.id===selected;if(!gpu){ctx.beginPath();ctx.arc(p.x,p.y,p.r*(active?1.3:1),0,Math.PI*2);ctx.shadowColor=c;ctx.shadowBlur=active?19:8;ctx.fillStyle=c;ctx.fill();ctx.shadowBlur=0;}
  if(active){ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,0,Math.PI*2);ctx.stroke();}
- if(clustered||active||adjacent.has(p.n.id)||projected.length<=35||p.n.degree>=12||zoom>1.5){ctx.font=active?"600 12px monospace":"10px monospace";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.strokeStyle="#050914";ctx.lineWidth=3;const label=clustered?p.n.id+" · "+p.n.count:p.n.id;ctx.strokeText(label,p.x,p.y-p.r-5);ctx.fillStyle=active?"#fff":"#b5c5da";ctx.fillText(label,p.x,p.y-p.r-5);}
  }
+ // Prioritize selected and related labels, then suppress overlapping labels.
+ const candidates=[...projected].sort((a,b)=>((b.n.id===selected?100000:0)+(adjacent.has(b.n.id)?1000:0)+(b.n.degree||0))-((a.n.id===selected?100000:0)+(adjacent.has(a.n.id)?1000:0)+(a.n.degree||0)));
+ const labelBoxes=[];
+ for(const p of candidates){
+  const active=p.n.id===selected;
+  if(!(clustered||active||adjacent.has(p.n.id)||projected.length<=35||p.n.degree>=12||zoom>1.5))continue;
+  const label=clustered?p.n.id+" · "+p.n.count:p.n.id;
+  ctx.font=active?"600 12px monospace":"10px monospace";ctx.textAlign="center";ctx.textBaseline="bottom";
+  const tw=ctx.measureText(label)?.width||label.length*6, y=p.y-p.r-5;
+  const rect={left:p.x-tw/2-3,right:p.x+tw/2+3,top:y-15,bottom:y+2};
+  if(!active&&labelBoxes.some(b=>rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top))continue;
+  labelBoxes.push(rect);ctx.strokeStyle="#050914";ctx.lineWidth=3;ctx.strokeText(label,p.x,y);ctx.fillStyle=active?"#fff":"#b5c5da";ctx.fillText(label,p.x,y);
+ }
+ if(gpu){try{gpu.draw({projected,edges:scene.edges,width,height,zoom,panX,panY,selected,time,animated:spinning&&!reduced.matches,color});}catch(e){recoverRenderer(gpu?.backend,"Graphics renderer failed.");}}
  drawMini(map);
  requestAnimationFrame(draw);
 }
@@ -134,7 +149,8 @@ $("overview").onclick=()=>loadGraph();$("reset").onclick=reset;
 function clusterButton(){$("clusters").setAttribute("aria-pressed",String(clustered));$("clusters").textContent=clustered?"Reference view":"Cluster view";}
 $("clusters").onclick=()=>{clustered=!clustered;clusterButton();reset();refreshScene();};
 $("depth").onchange=()=>{if(graph.center)loadGraph(graph.center);};
-$("fit").onclick=()=>{zoom=1;panX=0;panY=0;let points=scene.nodes.map(project).filter(Boolean);const f=ExplorerGraph.fit(points,width,height);zoom=f.scale;panX=(width/2-f.x)*zoom;panY=(height/2-f.y)*zoom;dirty=true;};
+function fitCamera(){zoom=1;panX=0;panY=0;let points=scene.nodes.map(project).filter(Boolean);const f=ExplorerGraph.fit(points,width,height,Math.min(130,width/5,height/5));zoom=Math.min(3,f.scale);panX=(width/2-f.x)*zoom;panY=(height/2-f.y)*zoom;dirty=true;}
+$("fit").onclick=fitCamera;
 mini.addEventListener("click",e=>{if(!miniMap)return;const r=mini.getBoundingClientRect();const x=(e.clientX-r.left-miniMap.x)/miniMap.scale,y=(e.clientY-r.top-miniMap.y)/miniMap.scale;panX+=width/2-x;panY+=height/2-y;dirty=true;});
 document.addEventListener("visibilitychange",()=>{dirty=true;});
 $("dimension").onclick=()=>{flat=!flat;$("dimension").textContent=flat?"3D view":"2D view";reset();};
@@ -143,7 +159,33 @@ $("rotate").onclick=()=>{spinning=!spinning;dirty=true;spinLabel();};spinLabel()
 reduced.addEventListener("change",e=>{if(e.matches){spinning=false;dirty=true;spinLabel();}});
 $("fullscreen").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector(".stage").requestFullscreen().catch(()=>status("Fullscreen unavailable"));};
 $("export").onclick=()=>{const nodes=visible(),ids=new Set(nodes.map(n=>n.id));const data={...graph,nodes,edges:graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),truncated:graph.truncated||nodes.length!==graph.nodes.length};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=element("a");a.href=url;a.download="knowledge-subgraph.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+function replaceGpuCanvas(){
+ const old=$("gpu"),fresh=document.createElement("canvas");fresh.id="gpu";fresh.setAttribute("aria-hidden","true");old.replaceWith(fresh);return fresh;
+}
+function fallback(message){
+ ++gpuRequest;if(gpu){try{gpu.dispose();}catch{}gpu=null;}
+ $("gpu").style.visibility="hidden";$("renderer-label").textContent="Canvas";$("renderer").value="canvas";dirty=true;if(message)status(message);
+}
+function recoverRenderer(backend,message){
+ if(backend==="WebGPU"){status(message+" Trying WebGL 2.");$("renderer").value="webgl";selectRenderer("webgl");}
+ else fallback(message+" Switched to Canvas.");
+}
+async function selectRenderer(mode){
+ if(mode==="canvas"){fallback();return;}
+ if(!gpuAvailable){fallback("GPU renderer is not built; Canvas remains available.");return;}
+ const token=++gpuRequest;if(gpu){try{gpu.dispose();}catch{}gpu=null;}
+ const target=replaceGpuCanvas();$("renderer-label").textContent="Initializing GPU…";dirty=true;
+ try{
+  const module=await import("/explorer_gpu.js");
+  if(token!==gpuRequest)return;
+  const next=await module.createRenderer(target,backend=>{if(token===gpuRequest)recoverRenderer(backend,"Graphics context lost.");},{forceWebGL:mode==="webgl"});
+  if(token!==gpuRequest){next.dispose();return;}
+  gpu=next;target.style.visibility="visible";$("renderer-label").textContent=next.backend;dirty=true;
+ }catch(e){if(token===gpuRequest){if(mode==="auto"){status("WebGPU unavailable. Trying WebGL 2.");$("renderer").value="webgl";selectRenderer("webgl");}else fallback("GPU unavailable; switched to Canvas.");}}
+}
+$("renderer").onchange=()=>selectRenderer($("renderer").value);
 get("/v1/explorer/capabilities").then(data=>{
+ gpuAvailable=!!data.gpu_renderer;if(gpuAvailable&&$("renderer").value==="auto")selectRenderer("auto");
  for(const mode of data.search_modes){if(mode==="lexical")continue;const opt=element("option",mode);opt.value=mode;$("mode").append(opt);}
 }).catch(()=>{});
 loadGraph();

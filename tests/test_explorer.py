@@ -88,6 +88,11 @@ class ExplorerTests(unittest.TestCase):
                         _, capabilities = request("/v1/explorer/capabilities", 200 if enabled else 404)
                         if enabled:
                             self.assertEqual(json.loads(capabilities)["search_modes"], ["lexical"])
+                            self.assertIs(json.loads(capabilities)["gpu_renderer"], True)
+                            origin = f"http://127.0.0.1:{server.server_port}"
+                            request("/explorer_gpu.js", 200, headers={"Origin": origin})
+                            request("/explorer_gpu.js", 403, headers={"Origin": "https://external.example"})
+                            request("/v1/explorer/graph", 403, headers={"Origin": origin})
                             self.assertEqual(json.loads(body), self.explorer.graph(center="CWE-1", limit=2))
                             request("/v1/explorer/graph?center=CWE-999", 404)
                             request("/v1/explorer/graph?limit=121", 400)

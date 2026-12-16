@@ -58,3 +58,10 @@ summaries, minimap recentering and fit-to-view implemented. Cluster links
 aggregate only underlying displayed assertions; exports preserve original data.
 Pure JS and mocked-DOM wiring tests now run locally with Node. A physical browser
 run, GPU/WebGL renderer and FPS/memory measurements remain open.
+
+Modern rendering increment: pinned Three.js WebGPURenderer, automatic WebGPU /
+WebGL 2 / Canvas selection and recovery, locally bundled assets, batched
+3D geometry and overlap-aware labels. Real Chromium software WebGL 2 and
+Canvas navigation/export verified; hardware WebGPU and representative
+large-graph performance remain pending. Emulated WebGPU context failure
+is not evidence of a hardware regression. See browser acceptance record.
