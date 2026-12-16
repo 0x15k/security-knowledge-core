@@ -51,3 +51,10 @@ rendering, 2D/3D camera and JSON subgraph export. It does not change the v0.1.0
 default transports. Next: physical-browser acceptance and measured performance,
 richer clustering and graph navigation, scalable WebGL rendering if justified,
 native advisory graph projections and larger-corpus validation.
+
+Explorer navigation increment: catalog-wide family inventory, balanced bounded
+overview, family browsing, configurable one-to-six-step neighborhoods, cluster
+summaries, minimap recentering and fit-to-view implemented. Cluster links
+aggregate only underlying displayed assertions; exports preserve original data.
+Pure JS and mocked-DOM wiring tests now run locally with Node. A physical browser
+run, GPU/WebGL renderer and FPS/memory measurements remain open.

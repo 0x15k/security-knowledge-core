@@ -40,6 +40,30 @@ class ExplorerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.explorer.graph(limit=limit)
 
+    def test_depth_limits_and_family_inventory(self):
+        data = self.explorer.graph(center="CWE-1", depth=0)
+        self.assertEqual([n["id"] for n in data["nodes"]], ["CWE-1"])
+        self.assertTrue(data["truncated"])
+        self.assertEqual(data["edges"], [])
+        self.assertEqual(self.explorer.graph(center="CWE-1", depth=1)["truncated"], False)
+        store = SQLiteGraphStore(self.path)
+        src = KnowledgeSource(name="fixture OWASP", revision="1")
+        store.replace_source("owasp", [
+            KnowledgeRecord(identifier="MASWE-1", scope="public_reference", kind="weakness", source=src),
+            KnowledgeRecord(identifier="MASVS-1", scope="public_reference", kind="control", source=src),
+        ])
+        overview = self.explorer.graph(limit=3)
+        self.assertEqual({n["id"].split("-")[0] for n in overview["nodes"]}, {"CWE","MASWE","MASVS"})
+        self.assertEqual(overview["inventory"], {"CWE":3,"MASVS":1,"MASWE":1})
+        filtered = self.explorer.graph(family="MASWE")
+        self.assertEqual([n["id"] for n in filtered["nodes"]], ["MASWE-1"])
+        self.assertEqual(filtered["inventory"], overview["inventory"])
+        self.assertEqual(self.explorer.graph(family="CAPEC")["nodes"], [])
+        for params in ({"depth":1}, {"center":"CWE-1","depth":7}, {"center":"CWE-1","depth":True},
+                       {"center":"CWE-1","family":"CWE"}, {"family":"invalid"}):
+            with self.assertRaises(ValueError):
+                self.explorer.graph(**params)
+
     def test_opt_in_assets_routes_and_read_only(self):
         before = self.path.read_bytes()
         for enabled in (False, True):
@@ -55,7 +79,7 @@ class ExplorerTests(unittest.TestCase):
                             self.assertEqual(response.status, code, path)
                             self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
                             return response, response.read()
-                        for path in ("/", "/explorer.js", "/explorer.css"):
+                        for path in ("/", "/explorer.js", "/explorer_graph.js", "/explorer.css"):
                             response, body = request(path, 200 if enabled else 404)
                             if enabled:
                                 self.assertIn("default-src 'none'", response.getheader("Content-Security-Policy"))
@@ -69,6 +93,12 @@ class ExplorerTests(unittest.TestCase):
                             request("/v1/explorer/graph?limit=121", 400)
                             request("/v1/explorer/graph?center=CWE-1&center=CWE-2", 400)
                             request("/v1/explorer/graph?extra=x", 400)
+                            _, depth = request("/v1/explorer/graph?center=CWE-1&depth=0", 200)
+                            self.assertEqual(len(json.loads(depth)["nodes"]), 1)
+                            request("/v1/explorer/graph?center=CWE-1&depth=7", 400)
+                            request("/v1/explorer/graph?depth=1", 400)
+                            request("/v1/explorer/graph?family=CWE", 200)
+                            request("/v1/explorer/graph?family=INVALID", 400)
                         request("/v1/explorer/graph", 405, method="POST")
                         request("/", 403, headers={"Host":"external.example"})
                         request("/", 403, headers={"Origin":"https://external.example"})

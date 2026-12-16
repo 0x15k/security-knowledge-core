@@ -278,3 +278,20 @@ families, inspect nodes and export the visible subgraph. No frontend dependency
 or automatic model download is required. Browser/GPU performance, native advisory
 graph integration, multilingual UI and large-graph visualization remain future work.
 The ordinary REST and MCP launchers are unchanged and do not expose Explorer.
+
+### Explorer catalog navigation
+
+The overview samples reference families round-robin, prioritizing connected
+references within each family. The sidebar shows visible/total counts from
+the same SQLite snapshot. Select a family to browse it, or open any reference
+and choose a neighborhood depth (1–6). The graph endpoint also accepts depth 0
+for a single reference. The minimap lets you recenter a zoomed or panned view;
+Fit graph returns all visible nodes to the viewport.
+
+Cluster view collapses visible references by their identifier family. Cluster
+lines count documented assertions in the displayed subgraph; they are not
+new knowledge relationships, and JSON export always contains original nodes
+and assertions. Family views can have no edges (for example the bundled CWE
+names alone); expanding individual references can reveal cross-family links.
+Animation can be paused; a paused idle scene does not redraw. No additional
+frontend dependencies were introduced.

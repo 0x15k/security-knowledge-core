@@ -9,21 +9,33 @@ from .registry import NAMESPACES
 
 MAX_NODES = 120
 MAX_EDGES = 300
+MAX_DEPTH = 6
 
 
 class Explorer:
     def __init__(self, reader: SQLiteGraphReader):
         self.reader = reader
 
-    def graph(self, *, center=None, limit=80):
+    def graph(self, *, center=None, limit=80, depth=None, family=None):
         if type(limit) is not int or not 1 <= limit <= MAX_NODES:
             raise ValueError("invalid graph node limit")
+        if depth is not None and (type(depth) is not int or not 0 <= depth <= MAX_DEPTH):
+            raise ValueError("invalid graph depth")
+        if family is not None and family not in NAMESPACES:
+            raise ValueError("invalid reference family")
+        if center is not None and family is not None:
+            raise ValueError("family overview and centered view are mutually exclusive")
+        if center is None and depth is not None:
+            raise ValueError("depth requires a center")
         center = ReferenceQuery(identifier=center).identifier if center is not None else None
         # One coherent read; no remote fetch, mutation or inferred edges.
         records = {r.identifier: r for r in self.reader.read_public_corpus()}
         if center is not None and center not in records:
             return {"schema_version": "knowledge-explorer-graph/v1", "status": "not_found",
                     "center": center, "nodes": [], "edges": [], "truncated": False}
+        inventory = defaultdict(int)
+        for key in records:
+            inventory[key.split("-", 1)[0]] += 1
         adjacent = defaultdict(set)
         edge_map = defaultdict(list)
         for record in records.values():
@@ -38,21 +50,35 @@ class Explorer:
         chosen = []
         seen = set()
         if center:
-            queue = deque([center])
+            queue = deque([(center, 0)])
+            depth_limited = False
             seen.add(center)
             while queue and len(chosen) < limit:
-                key = queue.popleft()
+                key, level = queue.popleft()
                 chosen.append(key)
+                if depth is not None and level >= depth:
+                    depth_limited |= any(other not in seen for other in adjacent[key])
+                    continue
                 for other in sorted(adjacent[key], key=lambda k: (-len(adjacent[k]), k)):
                     if other not in seen:
                         seen.add(other)
-                        queue.append(other)
-            truncated = bool(queue)
+                        queue.append((other, level + 1))
+            truncated = bool(queue) or depth_limited
         else:
-            # Overview samples highly connected references; disconnected records
-            # remain searchable and can be opened by identifier.
-            chosen = ranked[:limit]
-            truncated = len(ranked) > limit
+            # Balanced deterministic sampling across actual configured reference
+            # families; within each family choose higher-degree records first.
+            # This prevents a dense catalog from starving sparse families.
+            buckets = defaultdict(deque)
+            for key in ranked:
+                prefix = key.split("-", 1)[0]
+                if family is None or prefix == family:
+                    buckets[prefix].append(key)
+            total = sum(map(len, buckets.values()))
+            while len(chosen) < limit and any(buckets.values()):
+                for prefix in sorted(buckets):
+                    if buckets[prefix] and len(chosen) < limit:
+                        chosen.append(buckets[prefix].popleft())
+            truncated = total > limit
         included = set(chosen)
         nodes = []
         for key in chosen:
@@ -76,6 +102,8 @@ class Explorer:
                 break
         return {"schema_version": "knowledge-explorer-graph/v1", "status": "ok",
                 "center": center, "nodes": nodes, "edges": edges,
+                "depth": depth, "family": family,
+                "inventory": dict(sorted(inventory.items())),
                 "truncated": truncated or omitted}
 
 

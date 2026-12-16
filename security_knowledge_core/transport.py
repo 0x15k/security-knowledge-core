@@ -168,6 +168,7 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                 if explorer is not None:
                     assets = {"/": ("index.html", "text/html; charset=utf-8"),
                               "/explorer.js": ("explorer.js", "text/javascript; charset=utf-8"),
+                              "/explorer_graph.js": ("explorer_graph.js", "text/javascript; charset=utf-8"),
                               "/explorer.css": ("explorer.css", "text/css; charset=utf-8")}
                     if parsed.path in assets and not parsed.query:
                         self._asset(*assets[parsed.path])
@@ -178,14 +179,19 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                         return
                     if parsed.path == "/v1/explorer/graph":
                         params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,
-                                          max_num_fields=2, errors="strict")
-                        if set(params) - {"center", "limit"} or any(len(v) != 1 for v in params.values()):
+                                          max_num_fields=4, errors="strict")
+                        if set(params) - {"center", "limit", "depth", "family"} or any(len(v) != 1 for v in params.values()):
                             raise ValueError("invalid graph parameters")
                         limit = params.get("limit", ["80"])[0]
                         if not re.fullmatch(r"[0-9]{1,3}", limit):
                             raise ValueError("invalid graph limit")
                         try:
-                            result = explorer.graph(center=params.get("center", [None])[0], limit=int(limit))
+                            raw_depth = params.get("depth", [None])[0]
+                            if raw_depth is not None and not re.fullmatch(r"[0-6]", raw_depth):
+                                raise ValueError("invalid graph depth")
+                            result = explorer.graph(center=params.get("center", [None])[0], limit=int(limit),
+                                                    depth=int(raw_depth) if raw_depth is not None else None,
+                                                    family=params.get("family", [None])[0])
                         except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
                             raise SearchUnavailable("graph unavailable") from exc
                         self._reply(404 if result["status"] == "not_found" else 200,

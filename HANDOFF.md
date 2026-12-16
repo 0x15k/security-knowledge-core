@@ -210,3 +210,27 @@ from an external directory also passed all 143 tests using a virtual environment
 with the cloud's preinstalled third-party dependencies (not a fully isolated
 dependency resolution). The existing MCP/Pydantic warning remains in this
 environment.
+
+## Explorer navigation increment
+
+The read-only graph API now supports optional depth 0–6 (requires center) and
+family overview (mutually exclusive with center). Catalog inventory and
+balanced samples come from the same snapshot. Existing callers without depth
+retain bounded breadth-first behavior. The UI adds cluster view, catalog
+family navigation, depth selector, minimap, fit-to-view and paused idle
+rendering. Clusters are display-only family summaries; JSON exports the
+underlying explicit records and assertions, never synthetic cluster edges.
+
+Cloud checks in Linux: 144 Python tests and 4 Node tests (geometry, cluster
+assertion counts and mocked DOM wiring) passed. On the existing 1,650-reference
+bundled graph, 10 direct SDK reads per case had median times of 25.00 ms
+(80 nodes/172 assertions overview), 22.44 ms (MASWE-0006 depth 1,
+16 nodes/47 assertions), 24.12 ms (depth 2, 48 nodes/168 assertions) and 24.06 ms
+(CWE family, 80 nodes/no internal assertions). These are process-level
+measurements, not HTTP or graphics timings. The browser binary remains
+unavailable; mocked DOM tests do not replace real visual interaction or FPS
+testing. No native advisory graph integration or GPU engine has been added.
+
+The development wheel was rebuilt and all 144 Python tests also passed outside
+the checkout with the environment-provided dependencies. The four Node tests
+are source-level checks.
