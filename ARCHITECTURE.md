@@ -24,3 +24,7 @@ The core owns public references and their provenance. It must not import MASVS-T
 5. Remove duplicate implementations only after both consumers pass regression tests and rollback is available.
 
 No API server is necessary for local use. HTTP/MCP can be optional adapters after the SDK is stable. Automated source refresh must validate and stage snapshots before publication and never replace a valid snapshot on fetch failure. Shared public references are not confirmation of vulnerabilities.
+
+## Refresh orchestration
+
+`refresh` is a one-shot composition boundary over registered source refresh functions. The external scheduler owns timing and process lifetime; each provider owns its publication, version semantics and recovery. No daemon, network service or second storage engine is introduced. Currently only CWE is registered; failure isolation across multiple sources is tested with synthetic providers. The local publication lock does not imply distributed scheduling or exactly-once execution.

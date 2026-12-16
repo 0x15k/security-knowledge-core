@@ -50,3 +50,22 @@ python -m security_knowledge_core.discover_cwe --out /path/to/cwe.json
 ```
 
 Uses the official [CWE REST API version endpoint](https://cwe-api.mitre.org/api/v1/cwe/version), documented in the [OpenAPI specification](https://github.com/CWE-CAPEC/REST-API-wg/blob/main/openapi.json). Validates ContentVersion, skips an already installed valid release without downloading its archive again, and delegates new releases to the existing guarded refresher. The previous valid snapshot remains a version floor. A same-version check does not reauthenticate local bytes; use the explicit refresh command with an independently acquired digest for that purpose. No periodic job is installed by this command. Live upstream access remains unverified; discovery, refresh and recovery tests use mocked responses and synthetic archives.
+
+## Shared refresh runner
+
+Run all registered public sources once, or select specific providers:
+
+```sh
+python -m security_knowledge_core.refresh --root /path/to/snapshots --source cwe
+security-knowledge CWE-79 --snapshot /path/to/snapshots/cwe.json
+```
+
+The runner uses an explicit provider registry (currently CWE only), orders and deduplicates source selections, and emits a `knowledge-refresh-run/v1` JSON report. Exit 0 means every selected source succeeded or was unchanged; exit 2 indicates a partial or complete failure. Failures are isolated by provider. The report identifies exception classes without including private paths or response bodies. It does not replace the provider's publication and version guards.
+
+Example cron entry (replace paths with your installed environment and private snapshot directory):
+
+```cron
+15 3 * * * /path/to/venv/bin/python -m security_knowledge_core.refresh --root /path/to/snapshots --source cwe >> /path/to/refresh.log 2>&1
+```
+
+Use an external scheduler and configure log rotation, failure monitoring and execution deadlines at deployment. No job is installed automatically. Only local POSIX publication has been tested; live upstream access, deployment and scheduler behavior remain pending. Future sources should implement the same refresh-result envelope and retain source-specific validation, not introduce separate schedulers.
