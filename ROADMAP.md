@@ -19,3 +19,5 @@ REST and MCP now apply the same 1 MiB compact-JSON budget to a reference result.
 The read-service composition now accepts an explicit embedding provider and optional cache over the configured SQLite graph. Lookup, FTS, semantic and strict hybrid search use the same catalog source. The CLI still defaults to lexical-only with no model download; native advisory providers preserve their separate contracts.
 
 The first [mixed SQLite load check](benchmarks/2026-12-16-sqlite-concurrency.json) verified 5,000 FTS reads against concurrent catalog replacements with no mixed generations. This tests SQLite/FTS and manifest reads, not model inference, service throughput or production scale.
+
+A first offline CVE/OSV advisory semantic SDK indexes explicit local samples by identifier and package metadata under a separate contract. Remaining: representative public snapshot acceptance, retrieval-quality measurement, and consumer adoption. Native affected-version queries remain definitive for applicability; similarity is not a finding.

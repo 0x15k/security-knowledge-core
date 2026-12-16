@@ -58,10 +58,10 @@ def _unit_vector(vector, dimensions):
     return tuple(x / norm for x in scaled)
 
 
-def _validate(query, source_id, limit):
+def _validate(query, source_id, limit, *, sources=_SOURCES):
     if not isinstance(query, str) or not query.strip() or len(query) > 256:
         raise ValueError("search query must contain 1–256 characters")
-    if source_id is not None and source_id not in _SOURCES:
+    if source_id is not None and source_id not in sources:
         raise ValueError("unknown semantic reference source")
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("search limit must be between 1 and 100")
@@ -69,6 +69,8 @@ def _validate(query, source_id, limit):
 
 class SemanticReferenceSearch:
     """Immutable in-memory cosine index, built explicitly with an injected provider."""
+
+    _namespaces = NAMESPACES
 
     def __init__(self, records: Iterable[KnowledgeRecord], provider: EmbeddingProvider, *,
                  max_records: int = 10_000, cache: SQLiteEmbeddingCache | None = None):
@@ -80,10 +82,11 @@ class SemanticReferenceSearch:
         candidates = tuple(islice(records, cap + 1))
         if len(candidates) > cap:
             raise ValueError("semantic corpus exceeds its record or vector budget")
+        self._source_ids = frozenset(self._namespaces.values())
         sources = []
         identifiers = set()
         for record in candidates:
-            source = NAMESPACES.get(record.identifier.split("-", 1)[0])
+            source = self._namespaces.get(record.identifier.split("-", 1)[0])
             if record.scope != "public_reference" or source is None:
                 raise ValueError("only public records in a registered reference namespace are supported")
             if record.identifier in identifiers:
@@ -91,7 +94,7 @@ class SemanticReferenceSearch:
             identifiers.add(record.identifier)
             sources.append(source)
         self._manifests = {None: corpus_manifest(candidates)}
-        for source_id in _SOURCES:
+        for source_id in self._source_ids:
             self._manifests[source_id] = corpus_manifest(
                 record for record, source in zip(candidates, sources) if source == source_id)
         documents = []
@@ -154,7 +157,7 @@ class SemanticReferenceSearch:
         return dict(self._manifests[source_id])
 
     def search(self, query, *, source_id=None, limit=20):
-        _validate(query, source_id, limit)
+        _validate(query, source_id, limit, sources=self._source_ids)
         documents = [d for d in self._documents if source_id is None or source_id == d.source]
         ranked = []
         if documents:
