@@ -91,3 +91,13 @@ result = KevProvider("/path/to/snapshots/kev.json").lookup("CVE-2025-12345")
 ```
 
 KEV retains the original public catalog bytes, release timestamp, version and SHA-256; membership is separate from CVE existence or local exploitability. The provider validates core catalog fields and count against the [official schema](https://github.com/cisagov/kev-data/blob/develop/known_exploited_vulnerabilities_schema.json), rejects duplicate CVE identities, and reuses the extracted local publication primitives. This is core-field validation, not full JSON Schema validation. Results are listed, not_listed or source_unavailable. A missing entry only means it is not listed in that snapshot. KEV is not bundled. Live HTTPS, real catalog ingestion, full suite and installed CLI runner regression remain pending; four KEV and four CWE publication tests passed with synthetic snapshots. The previous valid bytes are retained; no KEV rollback command is exposed yet.
+
+## Offline CVE references
+
+The CVE directory provider reads native CVE JSON 5 records directly from the `cves/` directory of an operator-provisioned [official cvelistV5 mirror](https://github.com/CVEProject/cvelistV5). It performs bounded reads, checks record identity, major schema version and publication state, and preserves native record content and SHA-256. The caller supplies a mirror revision; that label is not independently authenticated. This is core-field validation, not full CVE JSON Schema validation.
+
+```sh
+python -m security_knowledge_core.cve CVE-2024-3094 --cve-root /path/to/cvelistV5/cves --revision REVIEWED_COMMIT --kev /path/to/snapshots/kev.json
+```
+
+The optional KEV join preserves independent source statuses, including disagreements. Missing CVE files mean not_in_snapshot, not global nonexistence; invalid records or absent mirror mean source_unavailable. Published and rejected records are distinct. No network access or mirror mutation occurs during lookup. Mirror provisioning, authenticated revision pinning, bulk synchronization, full-schema validation and real-catalog acceptance remain pending. Five CVE tests and eight KEV/CWE recovery regressions passed against synthetic local data.
