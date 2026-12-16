@@ -41,4 +41,12 @@ ShellHunter and MASVS-Tool have opt-in consumers; full installed-product regress
 python -m security_knowledge_core.refresh_cwe 5.0 --out /path/to/cwe.json
 ```
 
-The refresh command downloads an explicitly selected release from the fixed official MITRE HTTPS archive endpoint, rejects redirects, bounds archive size, validates the internal version and publishes through the same local writer lock. It refuses downgrades relative to valid active and previous snapshots and conflicting content under the same release. Use `--sha256` with an independently obtained digest when available. A recorded hash alone is not upstream authentication. The command emits a versioned JSON result and exits 2 on failure. A scheduler can invoke it, but release discovery and scheduling are not yet implemented. Live HTTP verification remains pending; tests use synthetic archives and a mocked transport.
+The refresh command downloads an explicitly selected release from the fixed official MITRE HTTPS archive endpoint, rejects redirects, bounds archive size, validates the internal version and publishes through the same local writer lock. It refuses downgrades relative to valid active and previous snapshots and conflicting content under the same release. Use `--sha256` with an independently obtained digest when available. A recorded hash alone is not upstream authentication. The command emits a versioned JSON result and exits 2 on failure. A scheduler can invoke it, but periodic scheduling is not yet configured. Live HTTP verification remains pending; tests use synthetic archives and a mocked transport.
+
+## Discover and refresh the latest release
+
+```sh
+python -m security_knowledge_core.discover_cwe --out /path/to/cwe.json
+```
+
+Uses the official [CWE REST API version endpoint](https://cwe-api.mitre.org/api/v1/cwe/version), documented in the [OpenAPI specification](https://github.com/CWE-CAPEC/REST-API-wg/blob/main/openapi.json). Validates ContentVersion, skips an already installed valid release without downloading its archive again, and delegates new releases to the existing guarded refresher. The previous valid snapshot remains a version floor. A same-version check does not reauthenticate local bytes; use the explicit refresh command with an independently acquired digest for that purpose. No periodic job is installed by this command. Live upstream access remains unverified; discovery, refresh and recovery tests use mocked responses and synthetic archives.
