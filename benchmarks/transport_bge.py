@@ -31,7 +31,7 @@ def _service(db, vectors, model_dir):
     return build_read_service(db, embedding_provider=model, embedding_cache=SQLiteEmbeddingCache(vectors))
 
 
-def _rest(service, clients, requests):
+def _rest(service, clients, requests, workers):
     expected = {q: service.search(q, mode="hybrid", limit=5) for q in _CASES}
     def scenario(number):
         q = _CASES[number % len(_CASES)]
@@ -45,7 +45,7 @@ def _rest(service, clients, requests):
                 raise RuntimeError("REST result differs from the SDK")
         return elapsed
 
-    with make_http_server(service, port=0) as server:
+    with make_http_server(service, port=0, max_workers=workers) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         start = perf_counter()
@@ -56,7 +56,7 @@ def _rest(service, clients, requests):
         finally:
             server.shutdown()
             worker.join(timeout=5)
-    return {"clients": clients, "requests": requests, "requests_per_second": round(requests / seconds, 2),
+    return {"clients": clients, "workers": workers, "requests": requests, "requests_per_second": round(requests / seconds, 2),
             "p50_ms": round(median(times), 3), "p95_ms": round(times[ceil(.95 * len(times)) - 1], 3)}
 
 
@@ -84,6 +84,7 @@ async def _mcp(service, model, db, vectors):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", type=Path, required=True)
+    parser.add_argument("--workers", type=int, choices=range(1, 9), default=1)
     parser.add_argument("--clients", type=int, choices=range(1, 9), default=4)
     parser.add_argument("--requests", type=int, choices=range(4, 501), default=48)
     parser.add_argument("--serve-mcp", action="store_true", help=argparse.SUPPRESS)
@@ -99,7 +100,7 @@ def main():
         if imported["status"] != "ok":
             raise RuntimeError("could not ingest the bundled catalog")
         service = _service(db, vectors, args.model_dir)
-        result = {"rest": _rest(service, args.clients, args.requests),
+        result = {"rest": _rest(service, args.clients, args.requests, args.workers),
                   "mcp": asyncio.run(asyncio.wait_for(_mcp(service, args.model_dir, db, vectors), timeout=90)),
                   "python": platform.python_version(), "sqlite": sqlite3.sqlite_version}
         print(json.dumps(result, sort_keys=True, indent=2))

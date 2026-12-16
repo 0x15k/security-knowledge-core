@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 import re
 import sqlite3
+from socketserver import ThreadingMixIn
+from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
 
 from .contracts import KnowledgeProvider, ReferenceQuery
@@ -88,8 +90,34 @@ class _LocalHTTPServer(HTTPServer):
         return sock, address
 
 
-def make_http_server(service: ReferenceReadService, *, port: int = 8765) -> HTTPServer:
-    """Loopback-only standard-library server for a trusted local operator."""
+class _BoundedLocalHTTPServer(ThreadingMixIn, _LocalHTTPServer):
+    request_queue_size = 16
+
+    def __init__(self, address, handler, *, max_workers):
+        self._worker_slots = BoundedSemaphore(max_workers)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        # Backpressure: the accept loop waits rather than starting unbounded threads.
+        self._worker_slots.acquire()
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._worker_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._worker_slots.release()
+
+
+def make_http_server(service: ReferenceReadService, *, port: int = 8765,
+                     max_workers: int = 1) -> HTTPServer:
+    """Local read-only server; opt-in worker concurrency requires thread-safe providers."""
+    if type(max_workers) is not int or not 1 <= max_workers <= 8:
+        raise ValueError("REST workers must be between 1 and 8")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -151,7 +179,10 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765) -> HTTP
 
         do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = _method_not_allowed
 
-    return _LocalHTTPServer(("127.0.0.1", port), Handler)
+    address = ("127.0.0.1", port)
+    if max_workers == 1:
+        return _LocalHTTPServer(address, Handler)
+    return _BoundedLocalHTTPServer(address, Handler, max_workers=max_workers)
 
 
 def make_mcp_server(service: ReferenceReadService):
@@ -208,12 +239,14 @@ def main(argv=None):
     parser.add_argument("transport", choices=("rest", "mcp"))
     parser.add_argument("--db", type=Path, help="operator-configured local SQLite graph")
     parser.add_argument("--port", type=int, default=8765, help="loopback REST port")
+    parser.add_argument("--http-workers", type=int, choices=range(1, 9), default=1,
+                        help="bounded concurrent REST workers (default: 1)")
     args = parser.parse_args(argv)
     service = build_read_service(args.db)
     if args.transport == "mcp":
         make_mcp_server(service).run(transport="stdio")
     else:
-        with make_http_server(service, port=args.port) as server:
+        with make_http_server(service, port=args.port, max_workers=args.http_workers) as server:
             server.serve_forever()
     return 0
 

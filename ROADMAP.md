@@ -29,3 +29,5 @@ The [loopback transport baseline](benchmarks/2026-12-16-transport-bge.json) exer
 Cloud acceptance for the existing public consumer paths was refreshed against the latest Core wheel: ShellHunter's installed CLI and MASVS-Tool's CWE lookup adapter plus its native OSV switch passed. Full-product regression and making advisory semantic search a consumer feature are distinct from accepting the existing public contracts.
 
 Real catalog acceptance now covers CAPEC 3.9 and Enterprise ATT&CK 19.1 alongside bundled CWE/OWASP. The [recorded run](benchmarks/2026-12-16-catalog-acceptance.json) verifies 3,123 projected records and cross-mode provenance, not taxonomy-wide ranking quality.
+
+Local REST now offers a bounded opt-in worker count (default one). The [comparison](benchmarks/2026-12-16-rest-workers.json) showed near-identical p95 and modestly higher throughput for four workers on this hybrid workload. No change to production hosting or default concurrency.

@@ -1,0 +1,34 @@
+{
+  "runs": [
+    {
+      "mcp": {
+        "stdio_searches_matching_sdk": 12
+      },
+      "python": "3.12.16",
+      "rest": {
+        "clients": 4,
+        "p50_ms": 181.589,
+        "p95_ms": 258.342,
+        "requests": 64,
+        "requests_per_second": 19.99,
+        "workers": 1
+      },
+      "sqlite": "3.55.0"
+    },
+    {
+      "mcp": {
+        "stdio_searches_matching_sdk": 12
+      },
+      "python": "3.12.16",
+      "rest": {
+        "clients": 4,
+        "p50_ms": 177.379,
+        "p95_ms": 257.126,
+        "requests": 64,
+        "requests_per_second": 21.95,
+        "workers": 4
+      },
+      "sqlite": "3.55.0"
+    }
+  ]
+}
