@@ -10,5 +10,5 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | 3 | Hybrid Search | Fusion over lexical and semantic ranks; deterministic ties, consistent filters, no silent fallback, stable legacy lexical API. SDK verified with fixture encoder; full-record compatibility is enforced across branches. |
 | 3b | Shared offline catalog selection | CWE/OWASP defaults; configured local CAPEC/ATT&CK use the same lexical and semantic projections. Native advisories remain separate. |
 | 4 | Optional read-only REST and MCP | Same SDK semantics; local REST and optional MCP stdio verified. Public deployment and authentication are separate work. |
-| 5 | Benchmarks | Pinned public corpus and judged queries; compare relevance, latency and memory, including lexical-only baseline. |
+| 5 | Benchmarks | Initial BGE-small CPU baseline recorded for lexical/semantic/hybrid relevance and latency; broader judgments, memory and concurrency still pending. |
 | 6 | Consumer integration | Clean install and regression in MASVS-Tool and ShellHunter, with/without the optional SDK; remove duplicate implementation only after parity and rollback. |

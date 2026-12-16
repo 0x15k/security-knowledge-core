@@ -46,3 +46,9 @@ Run `python -m security_knowledge_core.transport rest --db public.db` for loopba
 
 ### Local-only validation handoff
 Claude Code should run only the validations not covered by Linux cloud: macOS ARM64 Python/SQLite FTS5, installed-wheel smoke with approved Apple-native model/runtime if selected, and installed consumer parity for the exact local MASVS-Tool/ShellHunter revisions in environments that cannot be reproduced in cloud. Keep repo changes and scope separate; report platform, exact SHAs, model revision, commands and results. No need to repeat the cloud synthetic suite or use devices for the reference-only SDK.
+
+### Reproducible first real-model benchmark
+
+Use the benchmark extra and an explicitly provisioned, trusted local copy of [Qdrant's BGE-small ONNX](https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q/tree/aa8f8b060edb00e03bfdd08813a2949946c8ba55), revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`. Run `HF_HUB_OFFLINE=1 python -m security_knowledge_core.benchmark --model-dir MODEL_DIR --k 10 --repeats 3`. The benchmark launches no services and uses only public bundled data and local ONNX inference.
+
+The [recorded run](benchmarks/2026-12-16-bge-small.json) includes snapshot/model hashes, platform, judgments, per-query ranks and timing. Linux CPU, 1,650 references; 10 editorial queries and 30 timed lookups per mode. Lexical / semantic / hybrid MRR@10: 0.300 / 0.383 / 0.483; median query times: 0.39 / 27.37 / 29.57 ms. Cold semantic build: 12.55 s; warm SQLite cache rebuild: 0.126 s. This is a small baseline, not evidence that hybrid always wins or proof of production scale. 108 tests passed against source and installed wheel with the MCP extra. macOS, concurrency/load and full consumer parity remain separate validation.

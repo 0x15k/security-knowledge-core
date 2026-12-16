@@ -1,0 +1,576 @@
+{
+  "cold_index_ms": 12545.746188,
+  "corpus": [
+    {
+      "records": 984,
+      "source_id": "cwe",
+      "status": "imported"
+    },
+    {
+      "records": 666,
+      "source_id": "owasp",
+      "status": "imported"
+    }
+  ],
+  "judgments_sha256": "dc902d40b023f4d8c011c506b61430f670a7b6e4fe740df5cfaf16f3fe3f057a",
+  "k": 10,
+  "model_files": {
+    "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+    "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "ort_config.json": "99881c45e073696289224931dd48694398bc6bcd1fe7cb7018bca1e0cc00e1fc",
+    "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+    "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "model_id": "bge-small-en-v1.5:470aac8c6402b6d1acd9ca17054e1784ec380ce39f16ac73ba35e55deb03164a",
+  "modes": {
+    "hybrid": {
+      "hit_rate_at_k": 0.6,
+      "mrr_at_k": 0.48333333333333334,
+      "p50_ms": 29.5727925,
+      "p95_ms": 39.647713,
+      "queries": [
+        {
+          "first_relevant_rank": 3,
+          "ids": [
+            "CWE-1289",
+            "CWE-1288",
+            "CWE-20",
+            "CWE-1286",
+            "CWE-349",
+            "CWE-374",
+            "CWE-1287",
+            "CWE-807",
+            "CWE-649",
+            "CWE-606"
+          ],
+          "query": "validate untrusted input before accepting it",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-20"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-610",
+            "CWE-689",
+            "CWE-1073",
+            "CWE-694",
+            "CWE-832",
+            "CWE-1090",
+            "CWE-765",
+            "CWE-1220",
+            "CWE-1188",
+            "CWE-843"
+          ],
+          "query": "a user can access resources reserved for another role",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-284"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-798",
+            "CWE-1392",
+            "CWE-540",
+            "CWE-1391",
+            "CWE-522",
+            "CWE-454",
+            "CWE-830",
+            "CWE-260",
+            "CWE-549",
+            "CWE-293"
+          ],
+          "query": "credentials embedded directly in application source code",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-798"
+          ]
+        },
+        {
+          "first_relevant_rank": 2,
+          "ids": [
+            "CWE-297",
+            "CWE-295",
+            "CWE-599",
+            "CWE-298",
+            "CWE-370",
+            "CWE-299",
+            "CWE-345",
+            "CWE-1357",
+            "CWE-287",
+            "CWE-1270"
+          ],
+          "query": "incorrect verification of the remote server certificate",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-295"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-921",
+            "CWE-1297",
+            "CWE-281",
+            "CWE-311",
+            "CWE-359",
+            "CWE-497",
+            "CWE-649",
+            "CWE-529",
+            "CWE-502",
+            "CWE-349"
+          ],
+          "query": "protected data disclosed to someone without permission",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-200"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-770",
+            "CWE-675",
+            "CWE-402",
+            "CWE-921",
+            "CWE-1303",
+            "CWE-774",
+            "CWE-400",
+            "CWE-1229",
+            "CWE-119",
+            "CWE-757"
+          ],
+          "query": "allocation of resources without limits",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-400",
+            "CWE-770"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-279",
+            "CWE-280",
+            "CWE-276",
+            "CWE-732",
+            "CWE-689",
+            "CWE-250",
+            "CWE-273",
+            "CWE-281",
+            "CWE-650",
+            "CWE-274"
+          ],
+          "query": "missing permission check before an operation",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-862"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "MASWE-0081",
+            "MASWE-0016",
+            "MASWE-0060",
+            "MASWE-0083",
+            "MASTG-DEMO-0120",
+            "MASWE-0061",
+            "MASTG-TEST-0364",
+            "MASWE-0082",
+            "MASTG-DEMO-0121",
+            "MASTG-BEST-0018"
+          ],
+          "query": "unsafe application exported activities",
+          "recall_at_k": 0,
+          "relevant": [
+            "MASWE-0119"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-79",
+            "CWE-799",
+            "CWE-415",
+            "CWE-749",
+            "CWE-425",
+            "CWE-798",
+            "CWE-65",
+            "CWE-707",
+            "CWE-440",
+            "CWE-369"
+          ],
+          "query": "CWE-79",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-79"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "MASWE-0119",
+            "MASWE-0072",
+            "MASWE-0050",
+            "MASWE-0062",
+            "MASWE-0058",
+            "MASWE-0109",
+            "MASWE-0118",
+            "MASWE-0064",
+            "MASWE-0048",
+            "MASWE-0009"
+          ],
+          "query": "MASWE-0119",
+          "recall_at_k": 1,
+          "relevant": [
+            "MASWE-0119"
+          ]
+        }
+      ],
+      "recall_at_k": 0.6,
+      "samples": 30
+    },
+    "lexical": {
+      "hit_rate_at_k": 0.3,
+      "mrr_at_k": 0.3,
+      "p50_ms": 0.3854665,
+      "p95_ms": 0.679596,
+      "queries": [
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "validate untrusted input before accepting it",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-20"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "a user can access resources reserved for another role",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-284"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "credentials embedded directly in application source code",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-798"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "incorrect verification of the remote server certificate",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-295"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "protected data disclosed to someone without permission",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-200"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-770"
+          ],
+          "query": "allocation of resources without limits",
+          "recall_at_k": 0.5,
+          "relevant": [
+            "CWE-400",
+            "CWE-770"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "missing permission check before an operation",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-862"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [],
+          "query": "unsafe application exported activities",
+          "recall_at_k": 0,
+          "relevant": [
+            "MASWE-0119"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-79"
+          ],
+          "query": "CWE-79",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-79"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "MASWE-0119"
+          ],
+          "query": "MASWE-0119",
+          "recall_at_k": 1,
+          "relevant": [
+            "MASWE-0119"
+          ]
+        }
+      ],
+      "recall_at_k": 0.25,
+      "samples": 30
+    },
+    "semantic": {
+      "hit_rate_at_k": 0.5,
+      "mrr_at_k": 0.3833333333333333,
+      "p50_ms": 27.3696365,
+      "p95_ms": 38.756242,
+      "queries": [
+        {
+          "first_relevant_rank": 3,
+          "ids": [
+            "CWE-1289",
+            "CWE-1288",
+            "CWE-20",
+            "CWE-1286",
+            "CWE-349",
+            "CWE-374",
+            "CWE-1287",
+            "CWE-807",
+            "CWE-649",
+            "CWE-606"
+          ],
+          "query": "validate untrusted input before accepting it",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-20"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-610",
+            "CWE-689",
+            "CWE-1073",
+            "CWE-694",
+            "CWE-832",
+            "CWE-1090",
+            "CWE-765",
+            "CWE-1220",
+            "CWE-1188",
+            "CWE-843"
+          ],
+          "query": "a user can access resources reserved for another role",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-284"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-798",
+            "CWE-1392",
+            "CWE-540",
+            "CWE-1391",
+            "CWE-522",
+            "CWE-454",
+            "CWE-830",
+            "CWE-260",
+            "CWE-549",
+            "CWE-293"
+          ],
+          "query": "credentials embedded directly in application source code",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-798"
+          ]
+        },
+        {
+          "first_relevant_rank": 2,
+          "ids": [
+            "CWE-297",
+            "CWE-295",
+            "CWE-599",
+            "CWE-298",
+            "CWE-370",
+            "CWE-299",
+            "CWE-345",
+            "CWE-1357",
+            "CWE-287",
+            "CWE-1270"
+          ],
+          "query": "incorrect verification of the remote server certificate",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-295"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-921",
+            "CWE-1297",
+            "CWE-281",
+            "CWE-311",
+            "CWE-359",
+            "CWE-497",
+            "CWE-649",
+            "CWE-529",
+            "CWE-502",
+            "CWE-349"
+          ],
+          "query": "protected data disclosed to someone without permission",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-200"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "CWE-770",
+            "CWE-675",
+            "CWE-402",
+            "CWE-921",
+            "CWE-1303",
+            "CWE-774",
+            "CWE-400",
+            "CWE-1229",
+            "CWE-119",
+            "CWE-757"
+          ],
+          "query": "allocation of resources without limits",
+          "recall_at_k": 1,
+          "relevant": [
+            "CWE-400",
+            "CWE-770"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-279",
+            "CWE-280",
+            "CWE-276",
+            "CWE-732",
+            "CWE-689",
+            "CWE-250",
+            "CWE-273",
+            "CWE-281",
+            "CWE-650",
+            "CWE-274"
+          ],
+          "query": "missing permission check before an operation",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-862"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "MASWE-0081",
+            "MASWE-0016",
+            "MASWE-0060",
+            "MASWE-0083",
+            "MASTG-DEMO-0120",
+            "MASWE-0061",
+            "MASTG-TEST-0364",
+            "MASWE-0082",
+            "MASTG-DEMO-0121",
+            "MASTG-BEST-0018"
+          ],
+          "query": "unsafe application exported activities",
+          "recall_at_k": 0,
+          "relevant": [
+            "MASWE-0119"
+          ]
+        },
+        {
+          "first_relevant_rank": null,
+          "ids": [
+            "CWE-799",
+            "CWE-415",
+            "CWE-749",
+            "CWE-425",
+            "CWE-798",
+            "CWE-65",
+            "CWE-707",
+            "CWE-440",
+            "CWE-369",
+            "CWE-510"
+          ],
+          "query": "CWE-79",
+          "recall_at_k": 0,
+          "relevant": [
+            "CWE-79"
+          ]
+        },
+        {
+          "first_relevant_rank": 1,
+          "ids": [
+            "MASWE-0119",
+            "MASWE-0072",
+            "MASWE-0050",
+            "MASWE-0062",
+            "MASWE-0058",
+            "MASWE-0109",
+            "MASWE-0118",
+            "MASWE-0064",
+            "MASWE-0048",
+            "MASWE-0009"
+          ],
+          "query": "MASWE-0119",
+          "recall_at_k": 1,
+          "relevant": [
+            "MASWE-0119"
+          ]
+        }
+      ],
+      "recall_at_k": 0.5,
+      "samples": 30
+    }
+  },
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "repeats": 3,
+  "schema_version": "knowledge-search-benchmark/v1",
+  "snapshots": {
+    "cwe_names.json": "57cfc3e5bbe6ce098bd29110e441c462d2c14051496dc2dfa59a7a2147c9faba",
+    "owasp_mas.json": "56d5a8ef1d13cccde17c7952f5e1ca1b7476fae7e9c0b79530c14379503d6423"
+  },
+  "sqlite": "3.55.0",
+  "warm_index_ms": 125.593225,
+  "model_artifact": {
+    "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "fastembed": "0.10.0",
+    "onnxruntime": "1.32.0",
+    "execution_provider": "CPUExecutionProvider",
+    "threads": 2
+  }
+}
