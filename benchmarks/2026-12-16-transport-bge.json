@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "stdio_searches_matching_sdk": 12
+  },
+  "python": "3.12.16",
+  "rest": {
+    "clients": 4,
+    "p50_ms": 173.927,
+    "p95_ms": 231.059,
+    "requests": 48,
+    "requests_per_second": 22.16
+  },
+  "sqlite": "3.55.0"
+}

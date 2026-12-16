@@ -23,3 +23,5 @@ The first [mixed SQLite load check](benchmarks/2026-12-16-sqlite-concurrency.jso
 A first offline CVE/OSV advisory semantic SDK indexes explicit local samples by identifier and package metadata under a separate contract. Remaining: representative public snapshot acceptance, retrieval-quality measurement, and consumer adoption. Native affected-version queries remain definitive for applicability; similarity is not a finding.
 
 The first [real advisory BGE benchmark](benchmarks/2026-12-16-advisory-bge.json) tested eight public CVE/OSV records and eight labeled queries. Preserving bounded multiword CVE product labels improved MRR@3 from 0.750 to 0.875; the token-overlap baseline tied both results. The metadata-only projection still misses some advisories when publisher product metadata is empty. Full-snapshot scaling, broader judgments and downstream adoption remain open.
+
+The [loopback transport baseline](benchmarks/2026-12-16-transport-bge.json) exercises REST with real BGE hybrid queries and a separate MCP stdio process. Production hosting, multi-process scaling, and continuous load remain separate.
