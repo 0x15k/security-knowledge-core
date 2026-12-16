@@ -31,3 +31,6 @@ results = hybrid.search("authorization policy", source_id="cwe", limit=10)
 ```
 
 98 tests passed from source and from the installed wheel, including the bundled-corpus smoke test with a deterministic fixture encoder. This verifies retrieval plumbing, not model quality. Next: measure a real local encoder on labeled public queries, expose read-only REST/MCP adapters, and run consumer parity. Persistent vectors, remote providers and production-scale performance are not verified.
+
+### Hybrid snapshot consistency
+Hybrid search compares the complete serialized reference, not only its source identity. It drops stale lexical matches even if source and ID are unchanged, compacts eligible branch ranks and reports lexical_snapshot_mismatches within the bounded candidate window. It does not promise an atomic snapshot across two physically separate indices. The same-provenance/different-title regression is covered.

@@ -153,12 +153,19 @@ class HybridReferenceSearch:
         lexical = self.lexical.search(query, source_id=source_id, limit=self.candidate_limit)
         corpus = self.semantic.sources(source_id)
         ranks = [{}, {}]
-        for result, table in zip((lexical, semantic), ranks):
-            for rank, hit in enumerate(result["hits"][:self.candidate_limit], 1):
+        mismatches = 0
+        for branch, (result, table) in enumerate(zip((lexical, semantic), ranks)):
+            for hit in result["hits"][:self.candidate_limit]:
                 item = hit["record"]
                 identifier = item["identifier"]
-                if identifier in corpus and item.get("source") == corpus[identifier].source.model_dump(mode="json"):
-                    table.setdefault(identifier, rank)
+                canonical = corpus.get(identifier)
+                if canonical is None:
+                    continue
+                if item != canonical.model_dump(mode="json"):
+                    if branch == 0:
+                        mismatches += 1
+                    continue
+                table.setdefault(identifier, len(table) + 1)
         hits = []
         for identifier in ranks[0].keys() | ranks[1].keys():
             word_rank, vector_rank = (table.get(identifier) for table in ranks)
@@ -169,5 +176,6 @@ class HybridReferenceSearch:
         return {"schema_version": "knowledge-hybrid-search/v1", "query": query,
                 "model_id": semantic["model_id"], "ranking": "rrf_k60_higher_is_better",
                 "candidate_limit": self.candidate_limit,
+                "lexical_snapshot_mismatches": mismatches,
                 "truncated": bool(lexical["truncated"] or semantic["truncated"] or len(hits) > limit),
                 "hits": hits[:limit]}

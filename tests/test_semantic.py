@@ -93,3 +93,18 @@ class SemanticSearchTests(unittest.TestCase):
         hit = result["hits"][0]["record"]
         self.assertEqual(hit["scope"], "public_reference")
         self.assertTrue(hit["source"]["revision"])
+
+    def test_hybrid_does_not_fuse_stale_content_with_matching_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "graph.db"
+            store = SQLiteGraphStore(path)
+            stale, valid = self.rows[:2]
+            changed = stale.model_copy(update={"title": "Input validation legacy"})
+            store.replace_source("cwe", [changed, valid])
+            semantic = SemanticReferenceSearch([stale, valid], self.provider)
+            result = HybridReferenceSearch(SQLiteReferenceSearch(path), semantic).search("input validation")
+            hits = {h["record"]["identifier"]: h for h in result["hits"]}
+            self.assertIsNone(hits["CWE-284"]["lexical_rank"])
+            self.assertIsNotNone(hits["CWE-20"]["lexical_rank"])
+            self.assertEqual(result["lexical_snapshot_mismatches"], 1)
+            self.assertEqual(hits["CWE-284"]["record"]["title"], "Authorization policy")
