@@ -1,10 +1,13 @@
 """Opt-in semantic and hybrid retrieval for public defensive references."""
 from dataclasses import dataclass
+from hashlib import sha256
+import json
 from itertools import islice
 from math import fsum, isfinite, sqrt
 from typing import Iterable, Protocol, Sequence
 
 from .contracts import KnowledgeRecord
+from .embedding_cache import SQLiteEmbeddingCache
 from .search import ReferenceSearch, match_expression
 
 # Keep the first semantic corpus to common defensive standards.
@@ -67,7 +70,7 @@ class SemanticReferenceSearch:
     """Immutable in-memory cosine index, built explicitly with an injected provider."""
 
     def __init__(self, records: Iterable[KnowledgeRecord], provider: EmbeddingProvider, *,
-                 max_records: int = 10_000):
+                 max_records: int = 10_000, cache: SQLiteEmbeddingCache | None = None):
         if type(max_records) is not int or not 1 <= max_records <= 10_000:
             raise ValueError("max_records must be between 1 and 10000")
         self._provider = provider
@@ -91,16 +94,32 @@ class SemanticReferenceSearch:
             batch = candidates[start:start + _BATCH_SIZE]
             texts = tuple(" | ".join(filter(None, (r.identifier, r.title, r.category)))[:1024]
                           for r in batch)
-            vectors = self._embed(texts)
+            vectors = self._document_vectors(texts, cache)
             documents.extend(_Document(sources[start + i], r, vectors[i]) for i, r in enumerate(batch))
         self._documents = tuple(documents)
 
     @classmethod
-    def from_bundled(cls, provider: EmbeddingProvider):
+    def from_bundled(cls, provider: EmbeddingProvider, *, cache: SQLiteEmbeddingCache | None = None):
         """Use the same public reference projections as the SQLite ingest command."""
         from itertools import chain
         from .ingest import cwe_records, owasp_records
-        return cls(chain(cwe_records(None), owasp_records(None)), provider)
+        return cls(chain(cwe_records(None), owasp_records(None)), provider, cache=cache)
+
+    def _document_vectors(self, texts, cache):
+        if cache is None:
+            return self._embed(texts)
+        if _identity(self._provider) != self._identity:
+            raise ValueError("embedding model changed; rebuild the semantic index")
+        keys = tuple(sha256(json.dumps(("document-projection/v1", *self._identity, text),
+                                      ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
+                     for text in texts)
+        available = cache.load(keys, self._identity[1])
+        misses = {key: text for key, text in zip(keys, texts) if key not in available}
+        if misses:
+            generated = dict(zip(misses, self._embed(tuple(misses.values()))))
+            cache.save(generated)
+            available.update(generated)
+        return tuple(available[key] for key in keys)
 
     def _embed(self, texts):
         if _identity(self._provider) != self._identity:
