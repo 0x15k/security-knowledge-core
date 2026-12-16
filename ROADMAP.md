@@ -5,8 +5,8 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | Order | Increment | Exit evidence |
 |---|---|---|
 | 1 | SQLite FTS5 and bundled wheel acceptance | 93 tests passed on Linux from source and installed wheel; see [HANDOFF](HANDOFF.md). No claim for other platforms. |
-| 2 | Interchangeable embedding providers for public defensive references | Explicit local opt-in, validated vector shape and model identity, bounded queries, deterministic fake-provider tests. No remote calls by default. |
-| 3 | Hybrid Search | Fusion over lexical and semantic ranks; deterministic ties, consistent filters, no silent fallback, stable legacy lexical API. |
+| 2 | Interchangeable embedding providers for public defensive references | Explicit local opt-in, validated vector shape and model identity, bounded queries, deterministic fake-provider tests. SDK verified; real encoder evaluation pending. No remote calls by default. |
+| 3 | Hybrid Search | Fusion over lexical and semantic ranks; deterministic ties, consistent filters, no silent fallback, stable legacy lexical API. SDK verified with fixture encoder. |
 | 4 | Optional read-only REST and MCP | Same SDK semantics; request limits, separate deployment boundaries and contract tests. |
 | 5 | Benchmarks | Pinned public corpus and judged queries; compare relevance, latency and memory, including lexical-only baseline. |
 | 6 | Consumer integration | Clean install and regression in MASVS-Tool and ShellHunter, with/without the optional SDK; remove duplicate implementation only after parity and rollback. |

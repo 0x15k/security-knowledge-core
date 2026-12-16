@@ -15,3 +15,19 @@ From a verified checkout, build a wheel and (in a fresh venv) install it with it
 ## Next increment
 
 Start with a local-first embedding provider interface for defensive public-reference lookup. Keep the FTS5 API unchanged and give vector results their own ranking metadata. Require a stable provider/model fingerprint, fixed dimension and finite vectors. No model/network calls by default. Then add hybrid retrieval with rank-based fusion, followed by optional read-only REST/MCP adapters, measured benchmarks with public data, and installed-package regression in consumers. Review current dev before starting: do not duplicate another agent's changes.
+
+## 2026-12-16 — Semantic and hybrid search SDK
+
+`EmbeddingProvider` is a caller-supplied local encoder contract (`model_id`, `dimensions`, `embed(texts)`); model identity includes revision and preprocessing. The package ships no model and performs no download. Documents use public CWE and OWASP reference identifiers, titles and categories. Semantic indexing is in memory, uses normalized cosine similarity, and bounds dimensions, corpus size and batch size. Rebuild after snapshot or encoder changes. Hybrid search takes the existing SQLite lexical adapter and uses reciprocal rank fusion; stale or out-of-corpus lexical hits do not get a fused score. Neither ranking is a severity or confidence estimate.
+
+```python
+from security_knowledge_core.search import SQLiteReferenceSearch
+from security_knowledge_core.semantic import HybridReferenceSearch, SemanticReferenceSearch
+
+# provider is a caller-supplied EmbeddingProvider instance using an approved local model.
+semantic = SemanticReferenceSearch.from_bundled(provider)
+hybrid = HybridReferenceSearch(SQLiteReferenceSearch(db_path), semantic)
+results = hybrid.search("authorization policy", source_id="cwe", limit=10)
+```
+
+98 tests passed from source and from the installed wheel, including the bundled-corpus smoke test with a deterministic fixture encoder. This verifies retrieval plumbing, not model quality. Next: measure a real local encoder on labeled public queries, expose read-only REST/MCP adapters, and run consumer parity. Persistent vectors, remote providers and production-scale performance are not verified.
