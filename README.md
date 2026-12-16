@@ -166,3 +166,14 @@ result = OwaspProvider().lookup(ReferenceQuery(identifier="MASWE-0119"))
 ```
 
 Four focused tests and 38 available regressions passed in an isolated checkout with synthetic OWASP inputs. Actual source node identities, edge types and endpoint filtering were checked during export. Installed-package validation of the complete bundled projection, a reusable upstream refresh/export command, license review before redistribution, CLI routing, and consumer migration remain pending.
+
+## Unified offline reference registry
+
+```sh
+security-knowledge CWE-79
+security-knowledge MASWE-0119
+security-knowledge CAPEC-1 --capec-archive /path/to/capec.zip
+security-knowledge ATTACK-T1059-001 --attack-bundle /path/to/enterprise-attack.json
+```
+
+The SDK's registry.ReferenceRegistry routes reserved reference namespaces to explicit providers; build_registry composes bundled CWE and OWASP, and optional local CAPEC and ATT&CK sources. It rejects private scope, mismatched response identifiers, and silent fallback. The existing --snapshot CWE option, --schema and reference response contract remain compatible. CVE, KEV, NVD, EPSS and OSV retain their native result contracts and profile composition; they are not coerced into a generic reference record. No network request occurs through the default registry. Six new registry tests and sixty available existing tests passed together in a reconstructed local checkout (66 total); test_cwe.py requires the bundled snapshot and was not run. Bundled dataset installation and complete regression are still pending. No distribution/license claim is made.

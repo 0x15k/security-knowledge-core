@@ -5,13 +5,17 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 from .contracts import ReferenceQuery, ReferenceResult
-from .cwe import CweSnapshotProvider
+from .registry import ReferenceConfig, build_registry
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("identifier", nargs="?")
-    parser.add_argument("--snapshot", type=Path)
+    parser.add_argument("--snapshot", type=Path, help="CWE snapshot (existing option)")
+    parser.add_argument("--owasp-snapshot", type=Path)
+    parser.add_argument("--capec-archive", type=Path)
+    parser.add_argument("--attack-bundle", type=Path)
+    parser.add_argument("--attack-revision")
     parser.add_argument("--schema", action="store_true")
     args = parser.parse_args(argv)
     if args.schema:
@@ -26,7 +30,9 @@ def main(argv=None):
             query = ReferenceQuery(identifier=args.identifier)
         except ValueError:
             parser.error("invalid reference identifier")
-        result = CweSnapshotProvider(args.snapshot).lookup(query).model_dump(mode="json")
+        registry = build_registry(ReferenceConfig(cwe_snapshot=args.snapshot, owasp_snapshot=args.owasp_snapshot,
+            capec_archive=args.capec_archive, attack_bundle=args.attack_bundle, attack_revision=args.attack_revision))
+        result = registry.lookup(query).model_dump(mode="json")
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return 0
 

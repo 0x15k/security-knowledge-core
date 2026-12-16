@@ -6,7 +6,7 @@ The core owns public references and their provenance. It must not import MASVS-T
 
 ## Existing implementation
 
-`contracts` defines the unchanged versioned reference schema (including mobile-domain wire compatibility). `cwe` implements the public reference provider and snapshot validation. `sync_cwe` adapts the existing archive builder and rollback implementation. `cli` is a thin composition boundary. Only CWE lookups are implemented. Existing MASVS mobile overlays remain owned by that product.
+`contracts` defines the unchanged versioned reference schema (including mobile-domain wire compatibility). `cwe` implements the public reference provider and snapshot validation. `sync_cwe` adapts the existing archive builder and rollback implementation. `cli` is a thin composition boundary. The core now also exposes offline OWASP MAS, CAPEC and ATT&CK reference providers, native CVE and KEV records, explicit online OSV, NVD and EPSS providers, and a composed vulnerability profile. Product-specific mobile overlays remain owned by MASVS-Tool.
 
 ## Source lineage
 
@@ -27,4 +27,8 @@ No API server is necessary for local use. HTTP/MCP can be optional adapters afte
 
 ## Refresh orchestration
 
-`refresh` is a one-shot composition boundary over registered source refresh functions. The external scheduler owns timing and process lifetime; each provider owns its publication, version semantics and recovery. No daemon, network service or second storage engine is introduced. Currently only CWE is registered; failure isolation across multiple sources is tested with synthetic providers. The local publication lock does not imply distributed scheduling or exactly-once execution.
+`refresh` is a one-shot composition boundary over registered source refresh functions. The external scheduler owns timing and process lifetime; each provider owns its publication, version semantics and recovery. No daemon, network service or second storage engine is introduced. CWE and KEV are registered; failure isolation across multiple sources is tested with synthetic providers. The local publication lock does not imply distributed scheduling or exactly-once execution.
+
+## Reference routing
+
+The registry maps reserved namespaces to explicit KnowledgeProvider instances and preserves the existing versioned public-reference contract. It is distinct from source refresh orchestration. Native vulnerability/advisory result schemas remain separate and are composed by profile, not flattened into generic reference records. Registry configuration is local and explicit; unavailable providers cannot silently fall back to others. CLI now consumes the registry; later transports should use the same SDK boundary. Persistent graph storage, unified search and complete installed-package validation are not yet implemented.
