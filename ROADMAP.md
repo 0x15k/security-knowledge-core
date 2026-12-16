@@ -31,3 +31,5 @@ Cloud acceptance for the existing public consumer paths was refreshed against th
 Real catalog acceptance now covers CAPEC 3.9 and Enterprise ATT&CK 19.1 alongside bundled CWE/OWASP. The [recorded run](benchmarks/2026-12-16-catalog-acceptance.json) verifies 3,123 projected records and cross-mode provenance, not taxonomy-wide ranking quality.
 
 Local REST now offers a bounded opt-in worker count (default one). The [comparison](benchmarks/2026-12-16-rest-workers.json) showed near-identical p95 and modestly higher throughput for four workers on this hybrid workload. No change to production hosting or default concurrency.
+
+The offline advisory SDK has an installed command, `security-advisory-search`, as the single opt-in entry point for public CVE/OSV metadata. Consumer commands may delegate to it without reimplementing parsing, embedding or ranking.

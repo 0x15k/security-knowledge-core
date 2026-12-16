@@ -138,3 +138,9 @@ The Linux installed wheel loaded 3,123 projected records: 615 from the CAPEC arc
 REST defaults to one worker. For the lexical launcher, opt in with `--http-workers 4`; in a custom host, call `make_http_server(service, max_workers=4)` only if its injected providers support parallel calls. The factory admits 1–8 workers. When all slots are busy, the server waits rather than creating unlimited threads; the OS manages pending connections. The socket idle timeout still applies, but this is not a provider execution deadline or a production server. Nothing changes for MCP.
 
 Run the existing BGE transport benchmark twice with `--clients 4 --requests 64`, once each with `--workers 1` and `--workers 4`. In the [recorded Linux run](benchmarks/2026-12-16-rest-workers.json), all 128 hybrid REST responses and both 12-call MCP passes matched the direct SDK. p95 was 258.34 versus 257.13 ms, throughput 19.99 versus 21.95 requests/s. This single comparison does not justify changing the default. Source and installed wheel each passed 137 tests with MCP v1; `pip check` passed.
+
+### Shared offline advisory command
+
+Install the Core wheel with the benchmark extra and provision the pinned local model. Example: `security-advisory-search "Python YAML parser" --model-dir LOCAL_MODEL --osv-json OSV_RECORD.json`. A CVE can be selected with `--cve-root CVE_CVES --cve-id CVE_ID`; both can be used together. No data is loaded from consumer reports or sent externally. A failed command returns 2 without printing partial results. The output ranks public metadata and does not establish applicability. This kept the native CVE/OSV APIs and previous commands unchanged.
+
+Linux acceptance: 140 tests passed from source and from the wheel installed outside the checkout; `pip check` passed. The installed command loaded the local BGE model and returned public CVE and OSV entries from a two-record real sample.
