@@ -15,7 +15,15 @@ from .registry import NAMESPACES, build_registry
 from .search import ReferenceSearch, SQLiteReferenceSearch
 
 
+MAX_REFERENCE_RESPONSE_BYTES = 1024 * 1024
+_RESPONSE_JSON = json.JSONEncoder(ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+
+
 class SearchUnavailable(RuntimeError):
+    pass
+
+
+class ResponseBudgetExceeded(SearchUnavailable):
     pass
 
 
@@ -23,16 +31,33 @@ class ReferenceReadService:
     """Transport-neutral facade; every capability is injected at startup."""
 
     def __init__(self, registry: KnowledgeProvider, *, lexical: ReferenceSearch | None = None,
-                 semantic: ReferenceSearch | None = None, hybrid: ReferenceSearch | None = None):
+                 semantic: ReferenceSearch | None = None, hybrid: ReferenceSearch | None = None,
+                 max_response_bytes: int = MAX_REFERENCE_RESPONSE_BYTES):
+        if type(max_response_bytes) is not int or not 1 <= max_response_bytes <= MAX_REFERENCE_RESPONSE_BYTES:
+            raise ValueError("invalid response byte budget")
+        self._max_response_bytes = max_response_bytes
         self._registry = registry
         self._search = {"lexical": lexical, "semantic": semantic, "hybrid": hybrid}
+
+    def _bounded_payload(self, payload: dict) -> dict:
+        size = 0
+        try:
+            for chunk in _RESPONSE_JSON.iterencode(payload):
+                # ensure_ascii makes characters and encoded bytes equivalent.
+                size += len(chunk)
+                if size > self._max_response_bytes:
+                    raise ResponseBudgetExceeded("reference response budget exceeded")
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise SearchUnavailable("invalid reference response") from exc
+        return payload
 
     def lookup(self, identifier: str) -> dict:
         query = ReferenceQuery(identifier=identifier)
         try:
-            return self._registry.lookup(query).model_dump(mode="json")
+            payload = self._registry.lookup(query).model_dump(mode="json")
         except (OSError, sqlite3.Error) as exc:
             raise SearchUnavailable("reference store unavailable") from exc
+        return self._bounded_payload(payload)
 
     def search(self, query: str, *, mode: str = "lexical", source_id: str | None = None,
                limit: int = 20) -> dict:
@@ -48,9 +73,10 @@ class ReferenceReadService:
         if index is None:
             raise SearchUnavailable("requested search mode is not configured")
         try:
-            return index.search(query, source_id=source_id, limit=limit)
+            payload = index.search(query, source_id=source_id, limit=limit)
         except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
             raise SearchUnavailable("reference index unavailable") from exc
+        return self._bounded_payload(payload)
 
 
 class _LocalHTTPServer(HTTPServer):
@@ -69,7 +95,7 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765) -> HTTP
             pass
 
         def _reply(self, status, payload):
-            data = json.dumps(payload, ensure_ascii=True, allow_nan=False).encode()
+            data = _RESPONSE_JSON.encode(payload).encode("ascii")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -111,6 +137,8 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765) -> HTTP
                                                    source_id=params.get("source", [None])[0], limit=int(limit)))
                     return
                 self._reply(404, {"error": "not_found"})
+            except ResponseBudgetExceeded:
+                self._reply(503, {"error": "response_budget_exceeded"})
             except SearchUnavailable:
                 self._reply(503, {"error": "source_unavailable"})
             except (ValueError, UnicodeError):

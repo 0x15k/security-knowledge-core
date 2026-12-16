@@ -13,3 +13,5 @@ Keep public reference retrieval independent of consumer products. Reuse existing
 | 5 | Benchmarks | Initial BGE-small CPU baseline recorded for lexical/semantic/hybrid relevance and latency; broader judgments, memory and concurrency still pending. |
 | 6 | Consumer integration | Targeted CWE parity verified with/without the installed SDK in both consumers. Full-product packaging and other providers remain pending; do not remove duplicate implementations before parity and rollback. |
 | 7 | Consistency and scale hardening | Strict hybrid corpus-generation agreement implemented and tested with concurrent WAL refresh. Transactional manifests and precomputed semantic manifests implemented in graph schema v3; synthetic query latency comparison recorded. Remaining: bounded response budgets, larger write/read workloads, native-advisory projections and representative load measurements. |
+
+REST and MCP now apply the same 1 MiB compact-JSON budget to a reference result. Oversized results fail explicitly and are never silently truncated. The limit does not include the MCP envelope or constrain memory inside a provider.
