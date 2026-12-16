@@ -8,10 +8,10 @@ from typing import Iterable, Protocol, Sequence
 
 from .contracts import KnowledgeRecord
 from .embedding_cache import SQLiteEmbeddingCache
+from .registry import NAMESPACES, ReferenceConfig
 from .search import ReferenceSearch, match_expression
 
-# Keep the first semantic corpus to common defensive standards.
-_SOURCES = {"CWE": "cwe", "MASWE": "owasp", "MASVS": "owasp", "MASTG": "owasp"}
+_SOURCES = frozenset(NAMESPACES.values())
 _MAX_CELLS = 2_000_000
 _BATCH_SIZE = 64
 
@@ -60,7 +60,7 @@ def _unit_vector(vector, dimensions):
 def _validate(query, source_id, limit):
     if not isinstance(query, str) or not query.strip() or len(query) > 256:
         raise ValueError("search query must contain 1–256 characters")
-    if source_id is not None and source_id not in ("cwe", "owasp"):
+    if source_id is not None and source_id not in _SOURCES:
         raise ValueError("unknown semantic reference source")
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("search limit must be between 1 and 100")
@@ -82,9 +82,9 @@ class SemanticReferenceSearch:
         sources = []
         identifiers = set()
         for record in candidates:
-            source = _SOURCES.get(record.identifier.split("-", 1)[0])
+            source = NAMESPACES.get(record.identifier.split("-", 1)[0])
             if record.scope != "public_reference" or source is None:
-                raise ValueError("only public CWE and OWASP reference records are supported")
+                raise ValueError("only public records in a registered reference namespace are supported")
             if record.identifier in identifiers:
                 raise ValueError("duplicate semantic reference identifier")
             identifiers.add(record.identifier)
@@ -101,9 +101,18 @@ class SemanticReferenceSearch:
     @classmethod
     def from_bundled(cls, provider: EmbeddingProvider, *, cache: SQLiteEmbeddingCache | None = None):
         """Use the same public reference projections as the SQLite ingest command."""
+        return cls.from_config(provider, ReferenceConfig(), cache=cache)
+
+    @classmethod
+    def from_config(cls, provider: EmbeddingProvider, config: ReferenceConfig, *,
+                    sources: Iterable[str] | None = None,
+                    cache: SQLiteEmbeddingCache | None = None, max_records: int = 10_000):
+        """Build from explicitly configured local projections, without fetching catalogs."""
         from itertools import chain
-        from .ingest import cwe_records, owasp_records
-        return cls(chain(cwe_records(None), owasp_records(None)), provider, cache=cache)
+        from .ingest import reference_loaders
+        loaders = reference_loaders(config, sources)
+        return cls(chain.from_iterable(load() for load in loaders.values()), provider,
+                   max_records=max_records, cache=cache)
 
     def _document_vectors(self, texts, cache):
         if cache is None:

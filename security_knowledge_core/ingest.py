@@ -29,7 +29,8 @@ def owasp_records(path):
         yield record.model_copy(update={"relationships": record.relationships + links})
 
 
-def ingest(store: GraphStore, config: ReferenceConfig, sources=None):
+def reference_loaders(config: ReferenceConfig, sources=None):
+    """Select configured offline reference projections without loading data yet."""
     loaders = {"cwe": lambda: cwe_records(config.cwe_snapshot),
                "owasp": lambda: owasp_records(config.owasp_snapshot)}
     if config.capec_archive is not None:
@@ -39,10 +40,14 @@ def ingest(store: GraphStore, config: ReferenceConfig, sources=None):
     selected = sorted(loaders if sources is None else set(sources))
     if not selected or any(key not in loaders for key in selected):
         raise ValueError("select only configured reference sources")
+    return {key: loaders[key] for key in selected}
+
+
+def ingest(store: GraphStore, config: ReferenceConfig, sources=None):
     results = []
-    for key in selected:
+    for key, load in reference_loaders(config, sources).items():
         try:
-            count = store.replace_source(key, loaders[key]())
+            count = store.replace_source(key, load())
             results.append({"source_id": key, "status": "imported", "records": count})
         except Exception as exc:
             results.append({"source_id": key, "status": "failed", "error_type": type(exc).__name__})

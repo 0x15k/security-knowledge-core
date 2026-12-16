@@ -66,3 +66,29 @@ class IngestTests(unittest.TestCase):
             status = main(["--db", str(self.db), "--source", "cwe", "--cwe-snapshot", str(self.cwe)])
         self.assertEqual(status, 0)
         self.assertEqual(json.loads(output.getvalue())["results"][0]["records"], 1)
+
+    def test_semantic_and_lexical_share_opt_in_catalog_projection(self):
+        from security_knowledge_core.search import SQLiteReferenceSearch
+        from security_knowledge_core.semantic import HybridReferenceSearch, SemanticReferenceSearch
+
+        class FixtureEncoder:
+            model_id = "fixture:taxonomy-v1"
+            dimensions = 2
+
+            def embed(self, texts):
+                return [(1.0, 1.0)] * len(texts)
+
+        ingest(self.store, self.config)
+        semantic = SemanticReferenceSearch.from_config(FixtureEncoder(), self.config)
+        hybrid = HybridReferenceSearch(SQLiteReferenceSearch(self.db), semantic)
+        for source, identifier in (("attack", "ATTACK-T1059"), ("capec", "CAPEC-1")):
+            with self.subTest(source=source):
+                result = hybrid.search(identifier, source_id=source)
+                hit = result["hits"][0]
+                self.assertEqual(hit["record"]["identifier"], identifier)
+                self.assertEqual((hit["lexical_rank"], hit["semantic_rank"]), (1, 1))
+                self.assertEqual(result["lexical_snapshot_mismatches"], 0)
+        selected = SemanticReferenceSearch.from_config(FixtureEncoder(), self.config, sources=("capec",))
+        self.assertEqual(selected.sources("owasp"), {})
+        with self.assertRaises(ValueError):
+            SemanticReferenceSearch.from_config(FixtureEncoder(), ReferenceConfig(), sources=("attack",))
