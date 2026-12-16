@@ -1,0 +1,17 @@
+# Engineering handoff
+
+## 2026-12-16 — SQLite FTS5 and installed-wheel acceptance
+
+- Runtime baseline: `3936fee54bf06ef14e95ed33d0770aef84cbee00`. Acceptance tests: `1cf7ee56b664f169d7d21607a5e0e6ffe28b5a0e`.
+- Linux cloud, Python 3.12.16, SQLite 3.55.0 with FTS5, Pydantic 2.14.4. Reconstructed the source from the 52 changed paths and verified each Git blob hash; this was not an authenticated Git clone.
+- 93 tests passed both against source and against the installed wheel from outside the checkout. The clean venv resolved dependencies from local wheels, and `pip check` reported no broken requirements.
+- The bundled catalog ingestion loaded 984 CWE and 666 OWASP MAS records. Installed lookup and FTS5 returned the expected reference and provenance for CWE-79 and MASWE-0119. These counts describe this snapshot, not permanent acceptance thresholds.
+- No runtime changes or regressions found in this verification. No claim of live upstream availability, cross-platform parity, consumer acceptance, or production performance.
+
+## Reproduce
+
+From a verified checkout, build a wheel and (in a fresh venv) install it with its declared dependencies. Copy the tests outside the checkout. From that external directory, run `python -m pip check`, `python -m unittest discover -s tests -q`, and `python -m security_knowledge_core.ingest --db public.db`. Make sure the active interpreter is the venv interpreter and the checkout is absent from PYTHONPATH.
+
+## Next increment
+
+Start with a local-first embedding provider interface for defensive public-reference lookup. Keep the FTS5 API unchanged and give vector results their own ranking metadata. Require a stable provider/model fingerprint, fixed dimension and finite vectors. No model/network calls by default. Then add hybrid retrieval with rank-based fusion, followed by optional read-only REST/MCP adapters, measured benchmarks with public data, and installed-package regression in consumers. Review current dev before starting: do not duplicate another agent's changes.
