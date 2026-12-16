@@ -214,3 +214,17 @@ history = store.history(profile["identifier"], "epss", limit=10)
 ```
 
 The separate ObservationStore port retains attributed native CVE, KEV, NVD, EPSS and scoped OSV alias responses. Accepted source envelopes are validated and written in one transaction, with canonical JSON digests for deduplication, independent of the original source digest. Unavailable and unrequested sources are reported without replacing stored observations. Unattributed CVE absence is skipped. History uses insertion-order cursor pagination, not source release chronology; no latest/current-data claim is made. The application ID guards against opening an unrelated existing database. Inputs must be trusted public provider results; digest format checks do not authenticate upstream content. The store is append-only through its API, not tamper-proof storage. Four new integration tests and 75 existing tests passed in the reconstructed checkout (79 total, 0.239 seconds), using synthetic sources. This does not persist raw upstream bytes, bulk-import entire catalogs, build CVE graph edges, or implement freshness selection. Full package acceptance and production scale, retention, aggregate response byte limits and consumer integration remain pending.
+
+## Cross-store vulnerability context
+
+```python
+from pathlib import Path
+from security_knowledge_core.context_graph import vulnerability_context
+from security_knowledge_core.graph import SQLiteGraphStore
+from security_knowledge_core.observations import SQLiteObservationStore
+context = vulnerability_context("CVE-2024-3094",
+    graph=SQLiteGraphStore(Path("public-knowledge.db")),
+    observations=SQLiteObservationStore(Path("public-observations.db")), depth=3)
+```
+
+The read-only composition uses the most recently received stored CVE, KEV and NVD observations to extract structured CWE assertions, then follows incident public reference edges breadth-first. It retains original direction, assertion provenance, input observation sequences and digests, and unresolved endpoint status. The CVE root denotes a query, not verified CVE existence. Limits bound depth (1–5), nodes (1–500), assertions (1–1000) and per-node neighbors (1–100). Truncated indicates a node, edge or neighbor budget was exceeded; depth_limit separately defines the intentional traversal boundary. The result describes independent reads, not an atomic cross-store snapshot. Most recently received does not mean newest source release; stale inputs, rejected CVEs and conflicting source assertions must not be interpreted as confirmed local applicability. No inference of exploitability, transitive equivalence or attack sequence is made. Four new tests and 79 existing available tests passed together in the reconstructed checkout (83 tests, 0.329 seconds). Full bundled-data acceptance, explicit as-of selection, consistency under concurrent refresh, aggregate byte limits and public CLI/API exposure remain pending.

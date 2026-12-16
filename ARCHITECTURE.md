@@ -44,3 +44,7 @@ The ingest module composes the existing local source loaders with GraphStore. Se
 ## Native vulnerability observation storage
 
 ObservationStore is a distinct storage port for versioned native vulnerability-source envelopes. Its local SQLite adapter uses a dedicated database with explicit application identity and transactional, content-addressed append-only ingestion. Source unavailability cannot replace prior records. Insertion order is deliberately not interpreted as source chronology, and no aggregate risk verdict is stored. This preserves the specialized source contracts instead of coercing CVE/advisory data into the reference graph schema. Cross-store graph projections and freshness policies remain separate future increments. This boundary assumes trusted public source inputs and is not a general-purpose private-data classifier.
+
+## Cross-store traversal
+
+The context_graph module composes GraphStore and ObservationStore without joining their physical databases or mutating either store. It reuses structured weakness extraction and follows explicit incident edges with bounded breadth-first traversal. Source assertions retain attribution and original direction. The result identifies selected observations and labels the consistency model as independent reads; it does not assert source freshness or global snapshot consistency. Native OSV and EPSS observations remain in the separate history port and are not projected into this traversal. Freshness selection, snapshot-consistent read sessions and semantic search are future increments.
