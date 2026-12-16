@@ -6,6 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
+from .attack import ATTACK_ID, reference_id
 from .contracts import KnowledgeRecord, KnowledgeRelation, KnowledgeSource, ReferenceFound, ReferenceMiss, ReferenceQuery
 from .sync_cwe import MAX_ARCHIVE_BYTES, MAX_XML_BYTES
 
@@ -50,6 +51,17 @@ def load_catalog(path):
                                   for node in entry.findall("./{*}Related_Weaknesses/{*}Related_Weakness")}))
         links = tuple(KnowledgeRelation(source_id=identifier, target_id=key, relation="related_weakness")
                       for key in weaknesses)
+        mapped = set()
+        for mapping in entry.findall("./{*}Taxonomy_Mappings/{*}Taxonomy_Mapping"):
+            if mapping.get("Taxonomy_Name") != "ATTACK":
+                continue
+            native = (mapping.findtext("{*}Entry_ID") or "").strip()
+            if not native.startswith("T"):
+                native = "T" + native
+            if re.fullmatch(ATTACK_ID, native):
+                mapped.add(reference_id(native))
+        links += tuple(KnowledgeRelation(source_id=identifier, target_id=key, relation="taxonomy_mapping")
+                       for key in sorted(mapped))
         records[identifier] = KnowledgeRecord(identifier=identifier, scope="public_reference", kind="attack_pattern",
             title=title, category=entry.get("Abstraction"), lifecycle_status=entry.get("Status"),
             uri=f"https://capec.mitre.org/data/definitions/{identifier[6:]}.html", source=source,

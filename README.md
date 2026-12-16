@@ -143,3 +143,14 @@ related = provider.related_patterns("CWE-79")
 ```
 
 Uses the operator-provisioned [MITRE CAPEC XML archive](https://capec.mitre.org/data/downloads.html) and existing reference contracts. Reads one bounded UTF-8 XML document without extracting ZIP members, rejects DTD/entity declarations and duplicate identifiers, retains archive SHA-256 and catalog revision/date, and builds a reverse index from explicit Related_Weakness/CWE_ID fields. Deprecated patterns remain visible with their original lifecycle status. Categories and views are not treated as attack patterns. A relation is a documented association, not a local exploitability verdict. This is a core-field projection, not complete XSD validation or full CAPEC content ingestion. The provider does not install a scheduler, fetch automatically, or authenticate operator-supplied archive origin. Four CAPEC tests plus thirty existing tests passed in the isolated checkout using synthetic inputs. Official archive download was attempted but unavailable in the test environment; real-catalog acceptance and full-package regression are pending.
+
+## MITRE ATT&CK technique references
+
+```python
+from security_knowledge_core.attack import AttackProvider, reference_id
+from security_knowledge_core.contracts import ReferenceQuery
+provider = AttackProvider("/path/to/mobile-attack.json", revision="REVIEWED_RELEASE")
+result = provider.lookup(ReferenceQuery(identifier=reference_id("T1059.001")))
+```
+
+Reads a selected local [ATT&CK STIX 2.1 bundle](https://github.com/mitre-attack/attack-stix-data), projects technique titles, platforms, lifecycle status, and explicit subtechnique-of edges, and hashes the original bundle. The reversible ATTACK-T1059-001 representation preserves the existing reference query schema. CAPEC now projects explicit ATTACK taxonomy mappings as taxonomy_mapping edges, not equivalence. Mapping fit is not yet projected. Only techniques from one selected bundle are loaded; tactics, mitigations, procedures, multi-domain merge, full STIX schema validation, authenticating the supplied revision, CLI routing and official-bundle acceptance are pending. Four new tests and 34 available regression tests passed in an isolated Python checkout using synthetic bundles. No live download is required for lookup.
