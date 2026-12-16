@@ -154,3 +154,15 @@ result = provider.lookup(ReferenceQuery(identifier=reference_id("T1059.001")))
 ```
 
 Reads a selected local [ATT&CK STIX 2.1 bundle](https://github.com/mitre-attack/attack-stix-data), projects technique titles, platforms, lifecycle status, and explicit subtechnique-of edges, and hashes the original bundle. The reversible ATTACK-T1059-001 representation preserves the existing reference query schema. CAPEC now projects explicit ATTACK taxonomy mappings as taxonomy_mapping edges, not equivalence. Mapping fit is not yet projected. Only techniques from one selected bundle are loaded; tactics, mitigations, procedures, multi-domain merge, full STIX schema validation, authenticating the supplied revision, CLI routing and official-bundle acceptance are pending. Four new tests and 34 available regression tests passed in an isolated Python checkout using synthetic bundles. No live download is required for lookup.
+
+## OWASP MAS public references
+
+The bundled projection contains 666 public nodes and 1,349 public-to-public edges from the existing MASVS-Tool graph (source blob 6d7f40ff675e3b5aad9b38789b7af7649549ef5d). It retains upstream MASVS, MASWE and MASTG revisions, the graph generation date and the original source graph identity. Only allowlisted reference fields and eight public-to-public relationship types are copied. Product VULN bindings, escalation edges, automation policy, code metadata and local findings remain outside the core. The projection is not an independently refreshed copy of the official projects; the original OWASP repositories and their applicable licenses remain the source of attribution: [MASVS](https://github.com/OWASP/masvs), [MASWE](https://github.com/OWASP/maswe), [MASTG](https://github.com/OWASP/mastg). 
+
+```python
+from security_knowledge_core.owasp import OwaspProvider
+from security_knowledge_core.contracts import ReferenceQuery
+result = OwaspProvider().lookup(ReferenceQuery(identifier="MASWE-0119"))
+```
+
+Four focused tests and 38 available regressions passed in an isolated checkout with synthetic OWASP inputs. Actual source node identities, edge types and endpoint filtering were checked during export. Installed-package validation of the complete bundled projection, a reusable upstream refresh/export command, license review before redistribution, CLI routing, and consumer migration remain pending.
