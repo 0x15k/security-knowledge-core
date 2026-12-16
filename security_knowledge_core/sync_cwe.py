@@ -2,10 +2,7 @@
 """Build the bundled name snapshot from a versioned MITRE CWE XML archive."""
 
 import argparse
-from contextlib import contextmanager
 import json
-import os
-import tempfile
 import xml.etree.ElementTree as ET
 from hashlib import sha256
 from io import BytesIO
@@ -13,6 +10,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from .cwe import MAX_SNAPSHOT_BYTES, validate_snapshot
+from .snapshot_io import _publication_lock, publish_locked
 
 MAX_ARCHIVE_BYTES = 32 * 1024 * 1024
 MAX_XML_BYTES = 128 * 1024 * 1024
@@ -55,21 +53,6 @@ def build_snapshot(archive: Path, *, source_uri: str) -> dict:
     }
 
 
-@contextmanager
-def _publication_lock(output: Path):
-    """Serialize cooperating writers on local POSIX filesystems."""
-    import fcntl
-
-    output.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = output.with_suffix(output.suffix + ".lock")
-    with lock_path.open("a+b") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-
-
 def _encode_snapshot(snapshot: dict) -> bytes:
     validate_snapshot(snapshot)
     payload = (json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
@@ -87,33 +70,8 @@ def _read_valid_snapshot(path: Path) -> bytes:
     return payload
 
 
-def _atomic_write(payload: bytes, destination: Path) -> None:
-    staged = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as handle:
-            staged = Path(handle.name)
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(staged, destination)
-    finally:
-        if staged is not None:
-            staged.unlink(missing_ok=True)
-
-
 def _publish_locked(payload: bytes, output: Path) -> bool:
-    previous = output.with_suffix(output.suffix + ".previous")
-    try:
-        current = _read_valid_snapshot(output)
-    except (FileNotFoundError, ValueError, TypeError, RecursionError):
-        # Never replace a valid rollback copy with corrupt active bytes.
-        current = None
-    if current == payload:
-        return False
-    if current is not None:
-        _atomic_write(current, previous)
-    _atomic_write(payload, output)
-    return True
+    return publish_locked(payload, output, _read_valid_snapshot)
 
 
 def publish_snapshot(snapshot: dict, output: Path) -> bool:

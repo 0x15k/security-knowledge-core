@@ -60,7 +60,7 @@ python -m security_knowledge_core.refresh --root /path/to/snapshots --source cwe
 security-knowledge CWE-79 --snapshot /path/to/snapshots/cwe.json
 ```
 
-The runner uses an explicit provider registry (currently CWE only), orders and deduplicates source selections, and emits a `knowledge-refresh-run/v1` JSON report. Exit 0 means every selected source succeeded or was unchanged; exit 2 indicates a partial or complete failure. Failures are isolated by provider. The report identifies exception classes without including private paths or response bodies. It does not replace the provider's publication and version guards.
+The runner uses an explicit provider registry (currently CWE and KEV), orders and deduplicates source selections, and emits a `knowledge-refresh-run/v1` JSON report. Exit 0 means every selected source succeeded or was unchanged; exit 2 indicates a partial or complete failure. Failures are isolated by provider. The report identifies exception classes without including private paths or response bodies. It does not replace the provider's publication and version guards.
 
 Example cron entry (replace paths with your installed environment and private snapshot directory):
 
@@ -77,4 +77,17 @@ from security_knowledge_core.osv import query_package
 result = query_package("jinja2", "2.4.1", "PyPI")
 ```
 
-Adapted from MASVS-Tool's existing OSV provider (blob e4f5de8a4f41c77ae173a07119132c6db8e30afb). The SDK uses the [official OSV query protocol](https://google.github.io/osv.dev/post-v1-query/), preserves native advisory records, and handles bounded pagination. The envelope contains response-page digests, not archived raw responses or proof of origin. It returns an empty list only for a successful complete query; incomplete, conflicting or invalid responses raise AdvisoryUnavailable. The compatibility facade OSVProvider retains the existing get_vulnerabilities(package_name, version, ecosystem) signature. The package coordinates are sent to OSV only on explicit invocation: never call it for private dependencies without operator consent. A matched advisory is not proof of reachability or exploitability. No offline advisory cache, batch lookup, periodic OSV feed or MASVS consumer migration is implemented yet. Tests exercise synthetic pages; live API transport remains unverified.
+Adapted from MASVS-Tool's existing OSV provider (blob e4f5de8a4f41c77ae173a07119132c6db8e30afb). The SDK uses the [official OSV query protocol](https://google.github.io/osv.dev/post-v1-query/), preserves native advisory records, and handles bounded pagination. The envelope contains response-page digests, not archived raw responses or proof of origin. It returns an empty list only for a successful complete query; incomplete, conflicting or invalid responses raise AdvisoryUnavailable. The compatibility facade OSVProvider retains the existing get_vulnerabilities(package_name, version, ecosystem) signature. The package coordinates are sent to OSV only on explicit invocation: never call it for private dependencies without operator consent. A matched advisory is not proof of reachability or exploitability. No offline advisory cache, batch lookup, periodic OSV feed is implemented yet; MASVS-Tool has an opt-in OSV adapter. Tests exercise synthetic pages; live API transport remains unverified.
+
+## CISA KEV
+
+```sh
+python -m security_knowledge_core.refresh --root /path/to/snapshots --source kev
+```
+
+```python
+from security_knowledge_core.kev import KevProvider
+result = KevProvider("/path/to/snapshots/kev.json").lookup("CVE-2025-12345")
+```
+
+KEV retains the original public catalog bytes, release timestamp, version and SHA-256; membership is separate from CVE existence or local exploitability. The provider validates core catalog fields and count against the [official schema](https://github.com/cisagov/kev-data/blob/develop/known_exploited_vulnerabilities_schema.json), rejects duplicate CVE identities, and reuses the extracted local publication primitives. This is core-field validation, not full JSON Schema validation. Results are listed, not_listed or source_unavailable. A missing entry only means it is not listed in that snapshot. KEV is not bundled. Live HTTPS, real catalog ingestion, full suite and installed CLI runner regression remain pending; four KEV and four CWE publication tests passed with synthetic snapshots. The previous valid bytes are retained; no KEV rollback command is exposed yet.

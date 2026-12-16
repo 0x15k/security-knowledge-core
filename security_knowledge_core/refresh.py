@@ -4,13 +4,18 @@ import json
 from pathlib import Path
 
 from .discover_cwe import refresh_latest
+from .kev import refresh_kev
 
 
 def cwe_refresh(root: Path):
     return refresh_latest(root / "cwe.json")
 
 
-PROVIDERS = {"cwe": cwe_refresh}
+def kev_refresh(root: Path):
+    return refresh_kev(root / "kev.json")
+
+
+PROVIDERS = {"cwe": cwe_refresh, "kev": kev_refresh}
 
 
 def run_refresh(root: Path, sources=None, *, providers=None):
