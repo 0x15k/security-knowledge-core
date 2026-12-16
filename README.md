@@ -131,3 +131,15 @@ Add `--online` to explicitly query NVD and FIRST EPSS with the public CVE identi
 ## Scoped OSV alias lookup
 
 Add `--osv-records /path/to/public-osv-records.json` to the profile command. The file is an operator-provided JSON array of native public OSV records, limited to 32 MiB and 10,000 records. It is not an official global OSV feed. The provider indexes explicit CVE IDs and aliases, preserves withdrawn advisories and original record fields, deduplicates identical records, rejects conflicting identities, and never interprets related as alias. It records the supplied bytes' SHA-256 and record count, but does not attest upstream origin. The result distinguishes found, not_in_snapshot, source_unavailable and, when not selected, not_requested. A missing alias is not global absence. No private package coordinates are retained or transmitted by this provider. Bulk official-feed ingestion, persistent indexing and full-schema validation remain pending. Four new tests and 26 previous regression tests passed in the isolated checkout using synthetic inputs.
+
+## CAPEC reference provider
+
+```python
+from security_knowledge_core.capec import CapecProvider
+from security_knowledge_core.contracts import ReferenceQuery
+provider = CapecProvider("/path/to/capec_latest.zip")
+pattern = provider.lookup(ReferenceQuery(identifier="CAPEC-1"))
+related = provider.related_patterns("CWE-79")
+```
+
+Uses the operator-provisioned [MITRE CAPEC XML archive](https://capec.mitre.org/data/downloads.html) and existing reference contracts. Reads one bounded UTF-8 XML document without extracting ZIP members, rejects DTD/entity declarations and duplicate identifiers, retains archive SHA-256 and catalog revision/date, and builds a reverse index from explicit Related_Weakness/CWE_ID fields. Deprecated patterns remain visible with their original lifecycle status. Categories and views are not treated as attack patterns. A relation is a documented association, not a local exploitability verdict. This is a core-field projection, not complete XSD validation or full CAPEC content ingestion. The provider does not install a scheduler, fetch automatically, or authenticate operator-supplied archive origin. Four CAPEC tests plus thirty existing tests passed in the isolated checkout using synthetic inputs. Official archive download was attempted but unavailable in the test environment; real-catalog acceptance and full-package regression are pending.
