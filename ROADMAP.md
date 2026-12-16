@@ -27,3 +27,5 @@ The first [real advisory BGE benchmark](benchmarks/2026-12-16-advisory-bge.json)
 The [loopback transport baseline](benchmarks/2026-12-16-transport-bge.json) exercises REST with real BGE hybrid queries and a separate MCP stdio process. Production hosting, multi-process scaling, and continuous load remain separate.
 
 Cloud acceptance for the existing public consumer paths was refreshed against the latest Core wheel: ShellHunter's installed CLI and MASVS-Tool's CWE lookup adapter plus its native OSV switch passed. Full-product regression and making advisory semantic search a consumer feature are distinct from accepting the existing public contracts.
+
+Real catalog acceptance now covers CAPEC 3.9 and Enterprise ATT&CK 19.1 alongside bundled CWE/OWASP. The [recorded run](benchmarks/2026-12-16-catalog-acceptance.json) verifies 3,123 projected records and cross-mode provenance, not taxonomy-wide ranking quality.

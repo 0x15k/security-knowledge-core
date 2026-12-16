@@ -1,0 +1,44 @@
+{
+  "bundled_snapshot_hashes": {
+    "cwe_names.json": "57cfc3e5bbe6ce098bd29110e441c462d2c14051496dc2dfa59a7a2147c9faba",
+    "owasp_mas.json": "56d5a8ef1d13cccde17c7952f5e1ca1b7476fae7e9c0b79530c14379503d6423"
+  },
+  "checks": 12,
+  "cold_seconds": 21.649,
+  "counts": {
+    "attack": 858,
+    "capec": 615,
+    "cwe": 984,
+    "owasp": 666
+  },
+  "ingest_seconds": 0.663,
+  "model_artifacts": {
+    "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+    "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "ort_config.json": "99881c45e073696289224931dd48694398bc6bcd1fe7cb7018bca1e0cc00e1fc",
+    "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+    "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "model_id": "bge-small-en-v1.5:470aac8c6402b6d1acd9ca17054e1784ec380ce39f16ac73ba35e55deb03164a",
+  "provenance": {
+    "attack": {
+      "archive_sha256": "bdf1ce86a4e604214c5076d37ae4dcb322678afc528df8492e6fdc1b554f5da3",
+      "name": "MITRE ATT&CK",
+      "revision": "enterprise-19.1",
+      "snapshot_at": null,
+      "uri": "https://github.com/mitre-attack/attack-stix-data"
+    },
+    "capec": {
+      "archive_sha256": "c56527f3d64b7164fcdae73c1a7545ee6e83b1150546c07a93339b1543a3041d",
+      "name": "MITRE CAPEC",
+      "revision": "3.9",
+      "snapshot_at": "2023-01-24",
+      "uri": "https://capec.mitre.org/data/downloads.html"
+    }
+  },
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "warm_seconds": 0.341
+}
