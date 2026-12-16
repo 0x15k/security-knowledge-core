@@ -2,6 +2,10 @@
 import argparse
 from collections import defaultdict, deque
 from pathlib import Path
+import re
+
+from .context_graph import vulnerability_context
+from .observations import SQLiteObservationReader, check_id
 
 from .contracts import ReferenceQuery
 from .graph import SQLiteGraphReader
@@ -13,8 +17,9 @@ MAX_DEPTH = 6
 
 
 class Explorer:
-    def __init__(self, reader: SQLiteGraphReader):
+    def __init__(self, reader: SQLiteGraphReader, observations=None):
         self.reader = reader
+        self.observations = observations
 
     def graph(self, *, center=None, limit=80, depth=None, family=None):
         if type(limit) is not int or not 1 <= limit <= MAX_NODES:
@@ -100,11 +105,102 @@ class Explorer:
                               "source": record.source.model_dump(mode="json")})
             if omitted:
                 break
-        return {"schema_version": "knowledge-explorer-graph/v1", "status": "ok",
-                "center": center, "nodes": nodes, "edges": edges,
-                "depth": depth, "family": family,
-                "inventory": dict(sorted(inventory.items())),
-                "truncated": truncated or omitted}
+        result = {"schema_version": "knowledge-explorer-graph/v1", "status": "ok",
+                  "center": center, "nodes": nodes, "edges": edges,
+                  "depth": depth, "family": family,
+                  "inventory": dict(sorted(inventory.items())),
+                  "truncated": truncated or omitted}
+        if center is None and family is None:
+            # Whole-catalog overview: counts, not synthetic reference edges.
+            internal, cross, degree = defaultdict(int), defaultdict(int), defaultdict(int)
+            for (a, b, _), assertions in edge_map.items():
+                left, right = a.split("-",1)[0], b.split("-",1)[0]
+                count = len(assertions)
+                if left == right:
+                    internal[left] += count
+                else:
+                    cross[(left,right)] += count
+                    degree[left] += count
+                    degree[right] += count
+            result["catalog_summary"] = {
+                "nodes":[{"id":key,"kind":"cluster","count":count,
+                          "degree":degree[key],"internal":internal[key]} for key,count in sorted(inventory.items())],
+                "edges":[{"from":a,"to":b,"count":count} for (a,b),count in sorted(cross.items())],
+            }
+        return result
+
+    def advisory_context(self, identifier, *, depth=2, limit=80):
+        """Compose the native CVE context without altering the reference graph."""
+        check_id(identifier)
+        if self.observations is None:
+            raise ValueError("observations not configured")
+        if type(depth) is not int or not 1 <= depth <= 5:
+            raise ValueError("invalid advisory depth")
+        if type(limit) is not int or not 1 <= limit <= MAX_NODES:
+            raise ValueError("invalid graph node limit")
+        context = vulnerability_context(identifier, observations=self.observations,
+            graph=self.reader, depth=depth, max_nodes=limit, max_edges=MAX_EDGES, include_native_metadata=True)
+        inputs = dict(context["inputs"])
+        nodes = []
+        for n in context["nodes"]:
+            key = n["identifier"]
+            nodes.append({"id":key, "kind":n.get("kind","unresolved"), "title":n.get("title"),
+                          "source_id":NAMESPACES.get(key.split("-",1)[0]),
+                          "degree":0, "status":n.get("status","query")})
+        edges = [dict(e, asserted_by=e.get("asserted_by", identifier)) for e in context["assertions"]]
+        truncated = context["truncated"]
+        # Additional stores remain distinct native observations. OSV edges
+        # represent ONLY a documented alias from a found native result.
+        native = dict(context.get("native_metadata", {}))
+        for source_id in ("epss", "osv"):
+            rows = self.observations.history(identifier, source_id, limit=1)["observations"]
+            if not rows:
+                inputs[source_id] = {"status":"no_observation"}
+                continue
+            row = rows[0]
+            result = row["result"]
+            info = {"status":result["status"], "sequence":row["sequence"],
+                    "received_at":row["received_at"], "sha256":row["sha256"],
+                    "source":result["source"]}
+            inputs[source_id] = info
+            if source_id == "epss" and result["status"] == "found":
+                native["EPSS score"] = result["record"]["epss"]
+                native["EPSS percentile"] = result["record"]["percentile"]
+                native["EPSS score date"] = result["record"]["date"]
+            if source_id == "osv" and result["status"] == "found":
+                for record in result["advisories"]:
+                    aid = record["id"]
+                    if aid == identifier:
+                        continue
+                    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}", aid):
+                        truncated = True
+                        continue
+                    if len(nodes) >= limit or len(edges) >= MAX_EDGES:
+                        truncated = True
+                        break
+                    # Validated observations already require an explicit alias.
+                    key = "OSV:" + aid
+                    nodes.append({"id":key, "native_id":aid, "family":"OSV", "kind":"osv_advisory",
+                                  "title":record.get("summary") if isinstance(record.get("summary"),str) else aid,
+                                  "source_id":"osv", "status":"withdrawn" if record.get("withdrawn") else "found",
+                                  "degree":0, "native_details":{"Observation SHA-256":row["sha256"],
+                                  "Received at":row["received_at"]}})
+                    edges.append({"from":identifier,"to":key,"relation":"documented_alias",
+                                  "asserted_by":aid,"source_id":"osv","source":result["source"],
+                                  "observation_sequence":row["sequence"],"observation_sha256":row["sha256"]})
+        native.update({source.upper()+" status":value["status"] for source,value in inputs.items()})
+        native["Consistency"] = context["consistency"]
+        native["Selection"] = context["selection"]
+        nodes[0].update(family="CVE",source_id="cve",title=native.get("CVE title",identifier),native_details=native,inputs=inputs)
+        connected = defaultdict(set)
+        for e in edges:
+            connected[e["from"]].add(e["to"])
+            connected[e["to"]].add(e["from"])
+        for n in nodes:
+            n["degree"] = len(connected[n["id"]])
+        return {"schema_version":"knowledge-explorer-advisory/v1","status":"ok","center":identifier,
+                "depth":depth,"nodes":nodes,"edges":edges,"truncated":truncated,
+                "consistency":context["consistency"],"selection":context["selection"]}
 
 
 def main(argv=None):
@@ -113,6 +209,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True, type=Path, help="existing local graph database")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--observations-db", type=Path, help="optional existing public CVE observation store")
     parser.add_argument("--model-dir", type=Path, help="opt-in to pre-provisioned local BGE model")
     parser.add_argument("--embedding-cache", type=Path, help="optional separate document-vector cache")
     args = parser.parse_args(argv)
@@ -129,7 +226,8 @@ def main(argv=None):
         if args.embedding_cache:
             cache = SQLiteEmbeddingCache(args.embedding_cache)
     service = build_read_service(args.db, embedding_provider=provider, embedding_cache=cache)
-    with make_http_server(service, port=args.port, explorer=Explorer(reader)) as server:
+    observations = SQLiteObservationReader(args.observations_db) if args.observations_db else None
+    with make_http_server(service, port=args.port, explorer=Explorer(reader, observations)) as server:
         print(f"Knowledge Explorer: http://127.0.0.1:{server.server_port}/", flush=True)
         server.serve_forever()
     return 0

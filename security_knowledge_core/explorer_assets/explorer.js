@@ -3,11 +3,11 @@ const $ = id => document.getElementById(id);
 const canvas = $("universe"), ctx = canvas.getContext("2d");
 const palette = ["#38bdf8","#f472b6","#a78bfa","#fbbf24","#34d399","#fb7185","#60a5fa","#f97316"];
 const hash = s => [...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
-const family = n => n.id.split("-")[0];
+const family = n => n.family||n.id.split("-")[0];
 const groupColors = new Map();
 const color = n => groupColors.get(family(n))||palette[hash(family(n))%palette.length];
 let graph={nodes:[],edges:[]},positions=new Map(),projected=[],selected=null,hidden=new Set(),searchResults=null;
-let gpu=null,gpuAvailable=false,gpuRequest=0;
+let gpu=null,gpuAvailable=false,gpuRequest=0,advisoryAvailable=false;
 let clustered=false,scene={nodes:[],edges:[]},scenePositions=new Map(),dirty=true,miniMap=null;
 let width=0,height=0,yaw=-.3,pitch=.18,zoom=1,panX=0,panY=0,flat=false;
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -35,7 +35,10 @@ function layout(nodes,edges){
 }
 function refreshScene(){
  const nodes=visible(),ids=new Set(nodes.map(n=>n.id)),edges=graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to));
- scene=clustered?ExplorerGraph.collapse(nodes,edges):{nodes,edges};
+ if(clustered&&graph.catalog_summary){
+  const n=graph.catalog_summary.nodes.filter(n=>!hidden.has(n.id)),ids=new Set(n.map(n=>n.id));
+  scene={nodes:n,edges:graph.catalog_summary.edges.filter(e=>ids.has(e.from)&&ids.has(e.to))};
+ }else scene=clustered?ExplorerGraph.collapse(nodes,edges):{nodes,edges};
  scenePositions=clustered?layout(scene.nodes,scene.edges):positions;
  dirty=true;
 }
@@ -47,7 +50,7 @@ function renderSources(){
   const row=element("div",null,"source"),check=element("input");check.type="checkbox";check.checked=!hidden.has(name)&&groups.has(name);check.disabled=!groups.has(name);check.setAttribute("aria-label","Show "+name+" in graph");
   check.addEventListener("change",()=>{if(check.checked)hidden.delete(name);else hidden.add(name);renderItems();renderCounts();refreshScene();});
   const sw=element("i",null,"swatch");sw.style.backgroundColor=groupColors.get(name);
-  const button=element("button",null,"family-button");button.append(sw,element("span",name));button.onclick=()=>loadGraph(null,name);
+  const button=element("button",null,"family-button");button.append(sw,element("span",name));button.onclick=()=>loadGraph(null,name);if(graph.schema_version==="knowledge-explorer-advisory/v1"&&(name==="CVE"||name==="OSV"))button.disabled=true;
   row.append(check,button,element("span",(groups.get(name)||0)+"/"+total,"family-count"));box.append(row);
  }
 }
@@ -59,18 +62,50 @@ function renderItems(){
  if(!list.length)box.append(element("p","No matching references.","muted"));
 }
 function renderCounts(){const shown=new Set(visible().map(n=>n.id));const count=graph.edges.filter(e=>shown.has(e.from)&&shown.has(e.to)).length;
- $("counts").textContent=shown.size+" nodes · "+count+" documented assertions"+(graph.truncated?" · bounded view":"");}
+ if(clustered&&graph.catalog_summary){
+  const groups=graph.catalog_summary.nodes.filter(n=>!hidden.has(n.id)),ids=new Set(groups.map(n=>n.id));
+  const total=groups.reduce((sum,n)=>sum+n.count,0),internal=groups.reduce((sum,n)=>sum+n.internal,0);
+  const cross=graph.catalog_summary.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).reduce((sum,e)=>sum+e.count,0);
+  $("counts").textContent=total.toLocaleString("en-US")+" references · "+(internal+cross).toLocaleString("en-US")+" assertions · catalog summary";
+ }else $("counts").textContent=shown.size+" nodes · "+count+" documented assertions"+(graph.truncated?" · bounded view":"");
+ $("export").textContent=clustered&&graph.catalog_summary?"Export sample JSON":"Export JSON";}
 function reset(){yaw=-.3;pitch=.18;zoom=1;panX=0;panY=0;dirty=true;}
 async function loadGraph(center=null,familyFilter=null){
  const token=++graphRequest;++searchRequest;++detailRequest;searchResults=null;status("Loading graph…");
- try{const data=await get("/v1/explorer/graph",center?{center,limit:80,depth:$("depth").value}:familyFilter?{family:familyFilter,limit:80}:{limit:80});if(token!==graphRequest)return;
- graph=data;if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();if(center)fitCamera();renderSources();renderItems();renderCounts();
+ try{
+ const isAdvisory=center&&/^CVE-[0-9]{4}-[0-9]{4,}$/.test(center);
+ if(isAdvisory&&!advisoryAvailable)throw Error("Configure an existing public observation database with --observations-db.");
+ if(isAdvisory&&Number($("depth").value)>5)$("depth").value="5";
+ const limit=Number($("node-limit").value)||80;
+ const data=isAdvisory?await get("/v1/explorer/advisory",{identifier:center,limit,depth:$("depth").value}):
+ await get("/v1/explorer/graph",center?{center,limit,depth:$("depth").value}:familyFilter?{family:familyFilter,limit}:{limit});if(token!==graphRequest)return;
+ graph=data;$("catalog-heading").textContent=isAdvisory?"Context families":"Catalog families";if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();if(center)fitCamera();renderSources();renderItems();renderCounts();
  $("view-name").textContent=center||familyFilter||"Universe";status("");if(center)inspect(center);else $("details").replaceChildren(element("p","Select a node to inspect its reference and documented relationships.","muted"));
  }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);}
 }
 function addField(box,label,value){if(value==null||value==="")return;box.append(element("div",label,"detail-label"),element("div",String(value),"detail-value"));}
+function inspectNative(n,box){
+ box.replaceChildren(element("div",n.native_id||n.id,"detail-id"),element("div",n.title||n.id,"detail-title"));
+ addField(box,"Kind",n.kind);addField(box,"Status",n.status);
+ for(const [k,v] of Object.entries(n.native_details||{})){if(Array.isArray(v)){for(const item of v)addField(box,k,[item.kind,item.source,item.base_score,item.vector].filter(x=>x!=null).join(" · "));}else addField(box,k,v);}
+ for(const [key,input] of Object.entries(n.inputs||{})){
+  addField(box,key.toUpperCase()+" observation SHA-256",input.sha256);
+  addField(box,key.toUpperCase()+" received at",input.received_at);
+ }
+ if(n.family==="CVE"){
+  const note=element("p","Source statuses are stored observations, not live availability or exploitability.","muted");box.append(note);
+  const b=element("button","Expand neighborhood");b.onclick=()=>loadGraph(n.id);box.append(b);
+ }
+ box.append(element("h2","Documented relationships"));
+ for(const e of graph.edges.filter(e=>e.from===n.id||e.to===n.id)){
+  const other=e.from===n.id?e.to:e.from,row=element("div",null,"rel"),button=element("button",other);button.onclick=()=>inspect(other);
+  row.append(element("div",e.relation),button,element("div","Source: "+e.source_id+" · "+(e.observation_sha256||e.asserted_by),"muted"));box.append(row);
+ }
+}
 async function inspect(id){
  selected=id;dirty=true;renderItems();const token=++detailRequest,box=$("details");box.replaceChildren(element("p","Loading reference…","muted"));
+ const node=graph.nodes.find(n=>n.id===id);
+ if(node?.native_details){inspectNative(node,box);return;}
  try{const data=await get("/v1/references/"+encodeURIComponent(id));if(token!==detailRequest)return;const n=data.record;
  box.replaceChildren(element("div",n.identifier,"detail-id"),element("div",n.title||n.identifier,"detail-title"));
  if(n.statement)box.append(element("p",n.statement,"muted"));
@@ -84,7 +119,7 @@ async function inspect(id){
  row.append(element("div",e.relation+" · "+(e.from===id?"outgoing":"incoming")),b,element("div","Asserted by "+e.asserted_by,"muted"));box.append(row);}
  }catch(e){if(token===detailRequest)box.replaceChildren(element("p","Reference unavailable: "+e.message,"muted"));}
 }
-$("search").addEventListener("submit",async e=>{e.preventDefault();const q=$("query").value.trim();if(!q)return;const token=++searchRequest;++graphRequest;status("Searching local index…");
+$("search").addEventListener("submit",async e=>{e.preventDefault();const q=$("query").value.trim();if(!q)return;if(/^CVE-[0-9]{4}-[0-9]{4,}$/i.test(q)){loadGraph(q.toUpperCase());return;}const token=++searchRequest;++graphRequest;status("Searching local index…");
  try{const data=await get("/v1/search",{q,limit:30,mode:$("mode").value});if(token!==searchRequest)return;searchResults=data.hits.map(h=>({id:h.record.identifier,title:h.record.title,kind:h.record.kind}));renderItems();status(searchResults.length+" "+$("mode").value+" results — select a reference");}catch(e){if(token===searchRequest)status("Search unavailable: "+e.message);}
 });
 const mini=$("minimap"),miniCtx=mini.getContext("2d");
@@ -142,13 +177,14 @@ function draw(time){
 requestAnimationFrame(draw);
 canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:0,pan:e.shiftKey||flat};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener("pointermove",e=>{if(!drag)return;dirty=true;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.pan){panX+=dx;panY+=dy;}else{yaw+=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008));}});
-canvas.addEventListener("pointerup",e=>{if(drag&&drag.moved<8){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,dist=Infinity;for(const p of projected){const d=Math.hypot(p.x-x,p.y-y);if(d<dist&&d<Math.max(14,p.r+5)){best=p;dist=d;}}if(best){if(clustered){clustered=false;clusterButton();loadGraph(null,best.n.id);}else inspect(best.n.id);}}drag=null;});
+canvas.addEventListener("pointerup",e=>{if(drag&&drag.moved<8){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,dist=Infinity;for(const p of projected){const d=Math.hypot(p.x-x,p.y-y);if(d<dist&&d<Math.max(14,p.r+5)){best=p;dist=d;}}if(best){if(clustered){clustered=false;clusterButton();if(graph.schema_version==="knowledge-explorer-advisory/v1"){refreshScene();}else loadGraph(null,best.n.id);}else inspect(best.n.id);}}drag=null;});
 canvas.addEventListener("pointercancel",()=>{drag=null;});
 canvas.addEventListener("wheel",e=>{e.preventDefault();dirty=true;zoom=Math.max(.35,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));},{passive:false});
 $("overview").onclick=()=>loadGraph();$("reset").onclick=reset;
 function clusterButton(){$("clusters").setAttribute("aria-pressed",String(clustered));$("clusters").textContent=clustered?"Reference view":"Cluster view";}
-$("clusters").onclick=()=>{clustered=!clustered;clusterButton();reset();refreshScene();};
+$("clusters").onclick=()=>{clustered=!clustered;clusterButton();reset();refreshScene();renderCounts();};
 $("depth").onchange=()=>{if(graph.center)loadGraph(graph.center);};
+$("node-limit").onchange=()=>loadGraph(graph.center||null,graph.family||null);
 function fitCamera(){zoom=1;panX=0;panY=0;let points=scene.nodes.map(project).filter(Boolean);const f=ExplorerGraph.fit(points,width,height,Math.min(130,width/5,height/5));zoom=Math.min(3,f.scale);panX=(width/2-f.x)*zoom;panY=(height/2-f.y)*zoom;dirty=true;}
 $("fit").onclick=fitCamera;
 mini.addEventListener("click",e=>{if(!miniMap)return;const r=mini.getBoundingClientRect();const x=(e.clientX-r.left-miniMap.x)/miniMap.scale,y=(e.clientY-r.top-miniMap.y)/miniMap.scale;panX+=width/2-x;panY+=height/2-y;dirty=true;});
@@ -185,7 +221,7 @@ async function selectRenderer(mode){
 }
 $("renderer").onchange=()=>selectRenderer($("renderer").value);
 get("/v1/explorer/capabilities").then(data=>{
- gpuAvailable=!!data.gpu_renderer;if(gpuAvailable&&$("renderer").value==="auto")selectRenderer("auto");
+ advisoryAvailable=!!data.advisory_context;gpuAvailable=!!data.gpu_renderer;if(gpuAvailable&&$("renderer").value==="auto")selectRenderer("auto");
  for(const mode of data.search_modes){if(mode==="lexical")continue;const opt=element("option",mode);opt.value=mode;$("mode").append(opt);}
 }).catch(()=>{});
 loadGraph();

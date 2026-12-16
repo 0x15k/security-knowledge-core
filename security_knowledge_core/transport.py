@@ -185,7 +185,27 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                     if parsed.path == "/v1/explorer/capabilities" and not parsed.query:
                         self._reply(200, {"schema_version": "knowledge-explorer-capabilities/v1",
                                           "search_modes": service.search_modes,
+                                          "advisory_context": explorer.observations is not None,
                                           "gpu_renderer": files("security_knowledge_core").joinpath("explorer_assets", "explorer_gpu.js").is_file()})
+                        return
+                    if parsed.path == "/v1/explorer/advisory":
+                        if explorer.observations is None:
+                            self._reply(503, {"error": "source_unavailable"})
+                            return
+                        params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,
+                                          max_num_fields=3, errors="strict")
+                        if set(params) - {"identifier", "limit", "depth"} or any(len(v) != 1 for v in params.values()):
+                            raise ValueError("invalid advisory parameters")
+                        depth = params.get("depth", ["2"])[0]
+                        limit = params.get("limit", ["80"])[0]
+                        if not re.fullmatch(r"[1-5]", depth) or not re.fullmatch(r"[0-9]{1,3}", limit):
+                            raise ValueError("invalid advisory budget")
+                        try:
+                            result = explorer.advisory_context(params.get("identifier", [""])[0],
+                                                               depth=int(depth), limit=int(limit))
+                        except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
+                            raise SearchUnavailable("advisory unavailable") from exc
+                        self._reply(200, service._bounded_payload(result))
                         return
                     if parsed.path == "/v1/explorer/graph":
                         params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,

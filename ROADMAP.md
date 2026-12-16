@@ -65,3 +65,13 @@ WebGL 2 / Canvas selection and recovery, locally bundled assets, batched
 Canvas navigation/export verified; hardware WebGPU and representative
 large-graph performance remain pending. Emulated WebGPU context failure
 is not evidence of a hardware regression. See browser acceptance record.
+
+Explorer advisory and full-catalog increment: explicit read-only CVE observation
+context, documented CWE relations and OSV aliases, native source statuses and
+scores, exact CVE navigation, separate explicit profile import, whole-catalog
+cluster summaries and configurable 40/80/120-node scenes. Real public CVE
+context and 120-node WebGL browser navigation passed. Synthetic 9,000-record
+bounded API measured. Remaining release gate: physical GPU WebGPU/Metal
+acceptance on macOS ARM64 and representative graphics FPS/memory checks.
+Global native advisory indexing and larger unbounded visualization are future
+scope, not represented as completed capabilities.

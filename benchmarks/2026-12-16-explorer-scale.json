@@ -1,0 +1,20 @@
+{
+  "synthetic_records": 9000,
+  "repeats": 10,
+  "ingest_ms": 841.99,
+  "cases": {
+    "overview": {
+      "nodes": 120,
+      "edges": 116,
+      "median_ms": 105.44,
+      "response_bytes": 34702
+    },
+    "center_depth6": {
+      "nodes": 13,
+      "edges": 12,
+      "median_ms": 117.65,
+      "response_bytes": 3709
+    }
+  },
+  "note": "Synthetic reference IDs/relations; no real advisory semantics."
+}

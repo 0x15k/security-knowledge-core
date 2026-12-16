@@ -322,3 +322,41 @@ See [browser acceptance](benchmarks/2026-12-16-explorer-browser.json) and
 [actual WebGL screenshot](benchmarks/explorer-webgl-preview.jpg).
 Hardware WebGPU acceptance and larger graph measurements remain distinct
 from the software-renderer smoke test.
+
+### Advisory context and whole catalog view
+
+Cluster mode in the unfiltered overview now summarizes all catalog families
+and their attributed assertions with resolved endpoints, even though the
+interactive reference scene remains bounded to 40/80/120 nodes. Cluster
+connections are aggregate counts; the export button explicitly exports the
+reference sample, not a synthetic graph of new relationships.
+
+To explore a native CVE context, explicitly import a public profile already
+produced by the existing profile SDK and configure the separate observation
+database:
+
+```sh
+security-knowledge-observe --db observations.db --profile public-profile.json
+security-knowledge-explorer --db public.db --observations-db observations.db
+```
+
+Search an exact CVE identifier. The context uses the existing cross-store
+traversal (independent reads, most recently received per source, not source
+freshness). It preserves reported CWE relations and explicit OSV aliases,
+and shows native source status, provenance, NVD CVSS vectors/scores, KEV
+dates and EPSS values where recorded. No observations means no_observation;
+it does not imply nonexistence or non-exploitability. No new network calls,
+private project reports, inferred edges or version applicability decisions
+are introduced. Both graph and observation databases are read-only in the
+Explorer; profile import is a distinct explicit write operation.
+
+For a synthetic scale check (not public-data acceptance):
+
+```sh
+python -m benchmarks.explorer_scale --records 9000 --repeats 10
+```
+
+See [advisory acceptance](benchmarks/2026-12-16-explorer-advisory.json) and
+[scale report](benchmarks/2026-12-16-explorer-scale.json). Full native-feed
+ingestion and global native advisory search are separate from this bounded
+CVE context.

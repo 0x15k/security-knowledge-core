@@ -55,6 +55,10 @@ class ExplorerTests(unittest.TestCase):
         overview = self.explorer.graph(limit=3)
         self.assertEqual({n["id"].split("-")[0] for n in overview["nodes"]}, {"CWE","MASWE","MASVS"})
         self.assertEqual(overview["inventory"], {"CWE":3,"MASVS":1,"MASWE":1})
+        summary=overview["catalog_summary"]
+        self.assertEqual(sum(n["count"] for n in summary["nodes"]),5)
+        self.assertEqual(next(n for n in summary["nodes"] if n["id"]=="CWE")["internal"],2)
+        self.assertNotIn("catalog_summary", self.explorer.graph(family="CWE"))
         filtered = self.explorer.graph(family="MASWE")
         self.assertEqual([n["id"] for n in filtered["nodes"]], ["MASWE-1"])
         self.assertEqual(filtered["inventory"], overview["inventory"])

@@ -258,3 +258,37 @@ WebGPU before release. See the benchmark JSON and screenshot.
 The rebuilt wheel with the GPU module and license also passed all 144 Python
 tests outside the checkout using the environment-provided dependencies. Four
 Node source/UI-wiring tests passed.
+
+## Explorer advisory and bounded scale increment
+
+Optional existing observation database is opened read-only (validated database
+identity). The explicit public-profile import command remains independent from
+the Explorer. CVE context reuses the original independent-read traversal and
+preserves reported weakness/source attribution. Only explicit OSV aliases
+become additional nodes; KEV, NVD and EPSS observations stay native, with
+independent source statuses, dates, scores/vectors and digests. Nothing infers
+affected-version applicability. Missing observations remain distinguishable.
+The full-catalog summary counts resolved attributed assertions in the same
+bounded graph snapshot; the interactive scene remains at most 120 nodes.
+
+Actual pinned CVE-2024-56337 bytes matched the existing advisory benchmark
+digest, and the real browser displayed CWE-367 (2 nodes/1 documented
+assertion). The 1,650-reference bundled catalog yielded 2,886 resolved
+assertions. The actual browser smoke also selected 120 and 80 node limits,
+displayed the full cluster summary, navigated depth and exported a 16-node
+subgraph, with zero page errors on software WebGL 2. Native OSV and EPSS/NVD
+metadata tests use fixtures, not live feeds. Synthetic 9,000-record overview:
+120 nodes, 116 assertions, direct SDK median 105.44 ms / 34,702 bytes; depth 6:
+13 nodes / 12 assertions, median 117.65 ms. No production-scale inference.
+
+Hardware WebGPU on Apple Silicon is the remaining local release gate. The
+cloud software WebGPU attempt was not stable; software WebGL 2 and Canvas
+are verified. Do not tag v0.2.0 until the physical host and representative
+graphics load have been validated.
+
+Final cloud regression for this increment: 147 Python tests pass from source
+and from the installed wheel outside the checkout (environment-provided
+dependencies); four Node tests pass. The actual installed-wheel Chromium
+browser smoke (software WebGL 2) also passed catalog-wide clusters, 120 nodes,
+CVE context, search, depth, 2D/3D and export with zero page errors. A short
+34-frame sample had median 16.7 ms / p95 133.3 ms, which is not hardware FPS.

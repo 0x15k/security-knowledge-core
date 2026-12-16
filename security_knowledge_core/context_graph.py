@@ -1,5 +1,6 @@
 """Bounded read-only composition of CVE observations and public reference edges."""
 from collections import deque
+from math import isfinite
 
 from .contracts import ReferenceFound, ReferenceQuery
 from .graph import GraphStore, canonical_id
@@ -9,7 +10,7 @@ from .profile import weakness_ids
 
 def vulnerability_context(identifier: str, *, observations: ObservationStore, graph: GraphStore,
                           depth: int = 3, max_nodes: int = 100, max_edges: int = 200,
-                          per_node: int = 50) -> dict:
+                          per_node: int = 50, include_native_metadata: bool = False) -> dict:
     """Use most recently *received* observations; never claim source freshness."""
     check_id(identifier)
     for value, lower, upper in ((depth, 1, 5), (max_nodes, 1, 500),
@@ -74,7 +75,47 @@ def vulnerability_context(identifier: str, *, observations: ObservationStore, gr
             canonical_id(other)
             append_edge(edge, other, level + 1,
                         ("reference", start, end, edge["relation"], edge["asserted_by"], edge["source_id"]))
-    return {"schema_version": "knowledge-vulnerability-context/v1", "identifier": identifier,
+    result = {"schema_version": "knowledge-vulnerability-context/v1", "identifier": identifier,
             "selection": "most_recently_received_per_source", "consistency": "independent_reads",
             "inputs": inputs, "depth_limit": depth, "truncated": truncated,
             "nodes": list(nodes.values()), "assertions": edges}
+    if include_native_metadata:
+        # Preserve independent native fields; never choose a composite score.
+        metadata = {}
+        cve = selected["cve"]
+        if cve["status"] == "published":
+            cna = cve["record"].get("containers", {}).get("cna", {})
+            if isinstance(cna, dict) and isinstance(cna.get("title"), str):
+                metadata["CVE title"] = cna["title"]
+        kev = selected["kev"]
+        if kev["status"] == "listed":
+            for field in ("dateAdded", "dueDate"):
+                if isinstance(kev["record"].get(field), str):
+                    metadata["KEV " + field] = kev["record"][field]
+        nvd = selected["nvd"]
+        if nvd["status"] == "found":
+            metrics = nvd["record"].get("metrics", {})
+            scores = []
+            if isinstance(metrics, dict):
+                for kind, entries in sorted(metrics.items()):
+                    if not kind.startswith("cvssMetric") or not isinstance(entries, list):
+                        continue
+                    for entry in entries:
+                        if len(scores) >= 24:
+                            break
+                        if not isinstance(entry, dict) or not isinstance(entry.get("cvssData"), dict):
+                            continue
+                        value = entry["cvssData"]
+                        score = value.get("baseScore")
+                        if type(score) not in (int, float) or not isfinite(score) or not 0 <= score <= 10:
+                            continue
+                        vector = value.get("vectorString")
+                        if not isinstance(vector, str):
+                            continue
+                        source = entry.get("source")
+                        scores.append({"kind":kind, "source":source if isinstance(source,str) else None,
+                                       "base_score":score,"vector":vector})
+            if scores:
+                metadata["NVD native CVSS"] = scores
+        result["native_metadata"] = metadata
+    return result

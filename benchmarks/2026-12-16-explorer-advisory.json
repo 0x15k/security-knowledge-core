@@ -1,0 +1,15 @@
+{
+  "public_cve": "CVE-2024-56337",
+  "cve_revision": "c83287f2f187ca569e760ac96b604f3a19c8d85a",
+  "cve_sha256": "574070e7d522746b486b0b5167b761ce9f328394c7e0fe828336660ede512d7f",
+  "documented_weakness": "CWE-367",
+  "context_nodes": 2,
+  "context_assertions": 1,
+  "browser": "158.0.8127.0",
+  "backend": "WebGL 2",
+  "software": true,
+  "page_errors": [],
+  "whole_catalog_references": 1650,
+  "whole_catalog_assertions_with_resolved_endpoints": 2886,
+  "notes": "Only the native CVE observation was provisioned for the real-record smoke. Other source statuses remained no_observation. OSV alias and EPSS/NVD metadata tests use synthetic fixtures. No live source or physical GPU claim."
+}

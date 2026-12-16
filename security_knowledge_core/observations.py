@@ -86,7 +86,40 @@ def validated_payload(identifier, key, result):
     return payload, "accepted"
 
 
-class SQLiteObservationStore:
+class SQLiteObservationReader:
+    """Read an existing observation database without initialization or writes."""
+
+    def __init__(self, path: Path):
+        self.path = Path(path).resolve()
+        with closing(self._connect()) as db:
+            if (db.execute("PRAGMA application_id").fetchone()[0],
+                db.execute("PRAGMA user_version").fetchone()[0]) != (1397441359, 1):
+                raise ValueError("unsupported observation database")
+            db.execute("SELECT sequence FROM observations LIMIT 0")
+
+    def _connect(self):
+        return sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=5)
+
+    def history(self, identifier, source_id, *, limit=10, before=None):
+        check_id(identifier)
+        if source_id not in SOURCES or type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("invalid history query")
+        if before is not None and (type(before) is not int or not 1 <= before <= 2**63 - 1):
+            raise ValueError("invalid history cursor")
+        sql = "SELECT sequence,received_at,sha256,payload FROM observations WHERE identifier=? AND source_id=?"
+        args = [identifier, source_id]
+        if before is not None:
+            sql += " AND sequence<?"
+            args.append(before)
+        with closing(self._connect()) as db:
+            rows = db.execute(sql + " ORDER BY sequence DESC LIMIT ?", (*args, limit + 1)).fetchall()
+        return {"schema_version": "knowledge-observation-history/v1", "identifier": identifier,
+                "source_id": source_id, "next_before": rows[limit-1][0] if len(rows) > limit else None,
+                "observations": [{"sequence": seq, "received_at": received, "sha256": digest,
+                                  "result": json.loads(payload)} for seq, received, digest, payload in rows[:limit]]}
+
+
+class SQLiteObservationStore(SQLiteObservationReader):
     """Dedicated append-only observation DB; insertion order is not source chronology."""
 
     def __init__(self, path: Path):
@@ -132,20 +165,27 @@ class SQLiteObservationStore:
                 results.append({"source_id": key, "status": status})
         return {"schema_version": "knowledge-observation-ingest/v1", "identifier": identifier, "results": results}
 
-    def history(self, identifier, source_id, *, limit=10, before=None):
-        check_id(identifier)
-        if source_id not in SOURCES or type(limit) is not int or not 1 <= limit <= 100:
-            raise ValueError("invalid history query")
-        if before is not None and (type(before) is not int or not 1 <= before <= 2**63 - 1):
-            raise ValueError("invalid history cursor")
-        sql = "SELECT sequence,received_at,sha256,payload FROM observations WHERE identifier=? AND source_id=?"
-        args = [identifier, source_id]
-        if before is not None:
-            sql += " AND sequence<?"
-            args.append(before)
-        with closing(self._connect()) as db:
-            rows = db.execute(sql + " ORDER BY sequence DESC LIMIT ?", (*args, limit + 1)).fetchall()
-        return {"schema_version": "knowledge-observation-history/v1", "identifier": identifier,
-                "source_id": source_id, "next_before": rows[limit-1][0] if len(rows) > limit else None,
-                "observations": [{"sequence": seq, "received_at": received, "sha256": digest,
-                                  "result": json.loads(payload)} for seq, received, digest, payload in rows[:limit]]}
+
+def main(argv=None):
+    """Explicitly store a public profile produced by the existing profile SDK."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("--db", type=Path, required=True)
+    parser.add_argument("--profile", type=Path, required=True, help="precomputed public profile JSON")
+    args = parser.parse_args(argv)
+    try:
+        with args.profile.open("rb") as stream:
+            raw = stream.read(64 * 1024 * 1024 + 1)
+        if len(raw) > 64 * 1024 * 1024:
+            raise ValueError("profile exceeds input budget")
+        profile = json.loads(raw)
+        result = SQLiteObservationStore(args.db).ingest_profile(profile)
+    except (OSError, ValueError, sqlite3.Error, RecursionError):
+        parser.exit(2, "invalid or unavailable public profile or observation store\n")
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

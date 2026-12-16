@@ -10,6 +10,7 @@ import threading
 from security_knowledge_core.explorer import Explorer
 from security_knowledge_core.graph import SQLiteGraphReader, SQLiteGraphStore
 from security_knowledge_core.ingest import ingest
+from security_knowledge_core.observations import SQLiteObservationReader
 from security_knowledge_core.registry import ReferenceConfig
 from security_knowledge_core.transport import build_read_service, make_http_server
 
@@ -22,7 +23,11 @@ def main():
     parser.add_argument("--mode", choices=("auto", "webgl", "canvas"), default="auto")
     parser.add_argument("--software", action="store_true", help="opt into software graphics for cloud smoke")
     parser.add_argument("--screenshots", type=Path, help="optional output directory")
+    parser.add_argument("--observations-db", type=Path)
+    parser.add_argument("--cve-id", help="optional CVE already in the supplied observation DB")
     args = parser.parse_args()
+    if bool(args.observations_db) != bool(args.cve_id):
+        parser.error("--observations-db and --cve-id must be supplied together")
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
@@ -30,7 +35,7 @@ def main():
         db = root / "graph.db"
         assert ingest(SQLiteGraphStore(db), ReferenceConfig())["status"] == "ok"
         server = stack.enter_context(make_http_server(build_read_service(db), port=0,
-                                    explorer=Explorer(SQLiteGraphReader(db))))
+                                    explorer=Explorer(SQLiteGraphReader(db), SQLiteObservationReader(args.observations_db) if args.observations_db else None)))
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         stack.callback(worker.join, 5)
@@ -69,9 +74,14 @@ def main():
         })""")
         page.locator("#rotate").click()
         page.locator("#clusters").click()
+        expect(page.locator("#counts")).to_contain_text("1,650 references")
         if args.screenshots:
             page.screenshot(path=str(args.screenshots / "clusters.png"))
         page.locator("#clusters").click()
+        page.locator("#node-limit").select_option("120")
+        expect(page.locator("#counts")).to_contain_text("120 nodes")
+        page.locator("#node-limit").select_option("80")
+        expect(page.locator("#counts")).to_contain_text("80 nodes")
         page.locator("#query").fill("MASWE-0006")
         page.locator("#search button").click()
         expect(page.locator("#status")).to_contain_text("results")
@@ -89,6 +99,14 @@ def main():
         expect(page.locator("#renderer-label")).to_have_text(backend)
         if args.screenshots:
             page.screenshot(path=str(args.screenshots / "detail.png"))
+        if args.cve_id:
+            page.locator("#query").fill(args.cve_id)
+            page.locator("#search button").click()
+            expect(page.locator("#view-name")).to_have_text(args.cve_id)
+            expect(page.locator(".detail-id")).to_have_text(args.cve_id)
+            expect(page.locator("#details")).to_contain_text("Consistency")
+            if args.screenshots:
+                page.screenshot(path=str(args.screenshots / "advisory.png"))
         page.locator("#renderer").select_option("canvas")
         expect(page.locator("#renderer-label")).to_have_text("Canvas")
         assert not errors, errors

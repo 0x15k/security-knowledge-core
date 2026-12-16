@@ -16,6 +16,7 @@ benchmark = ["fastembed==0.10.0"]
 [project.scripts]
 security-knowledge = "security_knowledge_core.cli:main"
 security-knowledge-explorer = "security_knowledge_core.explorer:main"
+security-knowledge-observe = "security_knowledge_core.observations:main"
 security-advisory-search = "security_knowledge_core.advisory_cli:main"
 
 [tool.setuptools.packages.find]

@@ -1,7 +1,7 @@
 /* Pure view transformations. Clusters are presentation summaries, not references. */
 "use strict";
 const ExplorerGraph = (() => {
- const family = n => n.id.split("-")[0];
+ const family = n => n.family||n.id.split("-")[0];
  function collapse(nodes, edges) {
   const groups = new Map(), membership = new Map(), links = new Map();
   for (const n of nodes) {
