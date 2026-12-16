@@ -33,4 +33,12 @@ Extracted from [MASVS-Tool bddeaf83](https://github.com/0x15k/masvs-tool/tree/bd
 
 CWE data retains MITRE attribution and [terms of use](https://cwe.mitre.org/about/termsofuse.html). A digest records archive bytes, not a signature or independent proof of origin.
 
-Consumers have not migrated yet. No source is removed from MASVS-Tool before installed-package compatibility and regression tests. Future work: source sync scheduling, OSV/CVE and other public sources, SDK compatibility, optional service transports, freshness and failure handling.
+ShellHunter and MASVS-Tool have opt-in consumers; full installed-product regression remains pending. No source is removed from MASVS-Tool before installed-package compatibility and regression tests. Future work: source sync scheduling, OSV/CVE and other public sources, SDK compatibility, optional service transports, freshness and failure handling.
+
+## Explicit online refresh
+
+```sh
+python -m security_knowledge_core.refresh_cwe 5.0 --out /path/to/cwe.json
+```
+
+The refresh command downloads an explicitly selected release from the fixed official MITRE HTTPS archive endpoint, rejects redirects, bounds archive size, validates the internal version and publishes through the same local writer lock. It refuses downgrades relative to valid active and previous snapshots and conflicting content under the same release. Use `--sha256` with an independently obtained digest when available. A recorded hash alone is not upstream authentication. The command emits a versioned JSON result and exits 2 on failure. A scheduler can invoke it, but release discovery and scheduling are not yet implemented. Live HTTP verification remains pending; tests use synthetic archives and a mocked transport.
