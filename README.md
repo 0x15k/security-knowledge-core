@@ -101,3 +101,12 @@ python -m security_knowledge_core.cve CVE-2024-3094 --cve-root /path/to/cvelistV
 ```
 
 The optional KEV join preserves independent source statuses, including disagreements. Missing CVE files mean not_in_snapshot, not global nonexistence; invalid records or absent mirror mean source_unavailable. Published and rejected records are distinct. No network access or mirror mutation occurs during lookup. Mirror provisioning, authenticated revision pinning, bulk synchronization, full-schema validation and real-catalog acceptance remain pending. Five CVE tests and eight KEV/CWE recovery regressions passed against synthetic local data.
+
+## NVD enrichment (explicit online lookup)
+
+```python
+from security_knowledge_core.nvd import lookup
+result = lookup("CVE-2024-3094")
+```
+
+Uses the [NVD API 2.0](https://nvd.nist.gov/developers/vulnerabilities) cveIds parameter for a single public identifier. Native CVSS metrics, configurations and references remain unmodified. The response envelope distinguishes found, not_found (a valid complete empty response), and source_unavailable. HTTP errors, malformed or incomplete responses, mismatched record IDs and oversized payloads do not become successful empty results. The hash identifies response bytes, not a signature; raw responses are not persisted. This is core-field validation rather than full JSON Schema validation. No automatic severity choice, local exploitability claim, batch sync, API key handling or rate-limit retry policy is provided. Five focused NVD tests and thirteen existing CVE/KEV/publication tests passed on an isolated Python checkout using synthetic data. Live API and full installed-package regression remain pending.
