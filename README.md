@@ -228,3 +228,13 @@ context = vulnerability_context("CVE-2024-3094",
 ```
 
 The read-only composition uses the most recently received stored CVE, KEV and NVD observations to extract structured CWE assertions, then follows incident public reference edges breadth-first. It retains original direction, assertion provenance, input observation sequences and digests, and unresolved endpoint status. The CVE root denotes a query, not verified CVE existence. Limits bound depth (1–5), nodes (1–500), assertions (1–1000) and per-node neighbors (1–100). Truncated indicates a node, edge or neighbor budget was exceeded; depth_limit separately defines the intentional traversal boundary. The result describes independent reads, not an atomic cross-store snapshot. Most recently received does not mean newest source release; stale inputs, rejected CVEs and conflicting source assertions must not be interpreted as confirmed local applicability. No inference of exploitability, transitive equivalence or attack sequence is made. Four new tests and 79 existing available tests passed together in the reconstructed checkout (83 tests, 0.329 seconds). Full bundled-data acceptance, explicit as-of selection, consistency under concurrent refresh, aggregate byte limits and public CLI/API exposure remain pending.
+
+## Indexed lexical reference search
+
+The SQLite graph schema v2 adds an FTS5 index over reference identifiers, titles, statements and categories. Migration backfills existing records; insert/delete triggers maintain index consistency in the same source replacement transaction. SQLite must support FTS5 and JSON functions. Search uses read-only connections, literal token conjunctions, bounded inputs and optional source filtering. BM25 scores are lexical ranks (lower is better), not confidence or severity. The ReferenceSearch port leaves other index implementations possible. Semantic retrieval, hybrid ranking, CVE/advisory search and benchmark evaluation remain pending. Tests cover migration, rollback, literal query syntax and read-only behavior; run the suite before production use.
+
+```python
+from pathlib import Path
+from security_knowledge_core.search import SQLiteReferenceSearch
+results = SQLiteReferenceSearch(Path("public-knowledge.db")).search("SQL injection", limit=10)
+```

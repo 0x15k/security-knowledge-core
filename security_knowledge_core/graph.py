@@ -32,6 +32,21 @@ CREATE INDEX IF NOT EXISTS edges_end ON edges(end);
 """
 
 
+FTS_SCHEMA = """
+CREATE VIRTUAL TABLE IF NOT EXISTS reference_fts USING fts5(
+    identifier, title, statement, category, tokenize='unicode61'
+);
+CREATE TRIGGER IF NOT EXISTS records_fts_insert AFTER INSERT ON records BEGIN
+    INSERT INTO reference_fts(identifier,title,statement,category)
+    VALUES (new.identifier, json_extract(new.payload,'$.title'),
+            json_extract(new.payload,'$.statement'), json_extract(new.payload,'$.category'));
+END;
+CREATE TRIGGER IF NOT EXISTS records_fts_delete AFTER DELETE ON records BEGIN
+    DELETE FROM reference_fts WHERE identifier=old.identifier;
+END;
+"""
+
+
 def canonical_id(identifier: str) -> str:
     if ReferenceQuery(identifier=identifier).identifier != identifier:
         raise ValueError("expected canonical reference identifier")
@@ -47,9 +62,17 @@ class SQLiteGraphStore:
         self.path = Path(path)
         with closing(self._connect()) as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
+            if version not in (0, 1, 2):
                 raise ValueError("unsupported graph storage version")
-            db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nPRAGMA user_version=1;\nCOMMIT;")
+            # Migration and backfill are atomic with respect to other writers.
+            db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + FTS_SCHEMA + """
+                INSERT INTO reference_fts(identifier,title,statement,category)
+                SELECT identifier,json_extract(payload,'$.title'),
+                       json_extract(payload,'$.statement'),json_extract(payload,'$.category')
+                FROM records WHERE identifier NOT IN (SELECT identifier FROM reference_fts);
+                PRAGMA user_version=2;
+                COMMIT;
+            """)
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=5)

@@ -48,3 +48,7 @@ ObservationStore is a distinct storage port for versioned native vulnerability-s
 ## Cross-store traversal
 
 The context_graph module composes GraphStore and ObservationStore without joining their physical databases or mutating either store. It reuses structured weakness extraction and follows explicit incident edges with bounded breadth-first traversal. Source assertions retain attribution and original direction. The result identifies selected observations and labels the consistency model as independent reads; it does not assert source freshness or global snapshot consistency. Native OSV and EPSS observations remain in the separate history port and are not projected into this traversal. Freshness selection, snapshot-consistent read sessions and semantic search are future increments.
+
+## Lexical search
+
+ReferenceSearch separates retrieval from graph storage. The local FTS5 adapter queries a transactionally maintained derived index in the graph database (schema v2). Migration backfills v1 reference records. Search is bounded, read-only and does not interpret caller-supplied FTS operators. Semantic retrieval and distributed search are not implemented.
