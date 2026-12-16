@@ -177,3 +177,18 @@ security-knowledge ATTACK-T1059-001 --attack-bundle /path/to/enterprise-attack.j
 ```
 
 The SDK's registry.ReferenceRegistry routes reserved reference namespaces to explicit providers; build_registry composes bundled CWE and OWASP, and optional local CAPEC and ATT&CK sources. It rejects private scope, mismatched response identifiers, and silent fallback. The existing --snapshot CWE option, --schema and reference response contract remain compatible. CVE, KEV, NVD, EPSS and OSV retain their native result contracts and profile composition; they are not coerced into a generic reference record. No network request occurs through the default registry. Six new registry tests and sixty available existing tests passed together in a reconstructed local checkout (66 total); test_cwe.py requires the bundled snapshot and was not run. Bundled dataset installation and complete regression are still pending. No distribution/license claim is made.
+
+## Persistent reference graph (initial storage port)
+
+```python
+from pathlib import Path
+from security_knowledge_core.capec import load_catalog
+from security_knowledge_core.graph import SQLiteGraphStore
+from security_knowledge_core.contracts import ReferenceQuery
+records, _, _ = load_catalog("/path/to/capec.zip")
+store = SQLiteGraphStore(Path("public-knowledge.db"))
+store.replace_source("capec", records.values())
+result = store.neighbors(ReferenceQuery(identifier="CWE-79"))
+```
+
+Use a dedicated trusted local database path. GraphStore is the storage port; SQLiteGraphStore is the first implementation, with schema version 1 and no new runtime dependency. Source replacement is a transaction over an explicitly supplied complete reference projection. It rejects empty replacements, unknown namespaces, private-scope records and relationships outside reserved reference namespaces. Explicit incident assertions retain their originating record and provenance, including when an endpoint has not yet been loaded. Multiple assertions are preserved; neighbor queries are bounded. A missing record in a loaded source means absent from that supplied projection, not proof of global absence. The store is a rebuildable index, not an evidence repository. Automated imports for all reference sources, CVE/profile graph projections, freshness/version policy, multi-hop traversal, search, and distributed adapters remain pending. Five graph tests and 66 existing tests passed together in a reconstructed checkout (71 total, 0.148 seconds). The CAPEC loader round-trip used a synthetic archive; bundled catalog acceptance remains pending.
