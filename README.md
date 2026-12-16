@@ -110,3 +110,12 @@ result = lookup("CVE-2024-3094")
 ```
 
 Uses the [NVD API 2.0](https://nvd.nist.gov/developers/vulnerabilities) cveIds parameter for a single public identifier. Native CVSS metrics, configurations and references remain unmodified. The response envelope distinguishes found, not_found (a valid complete empty response), and source_unavailable. HTTP errors, malformed or incomplete responses, mismatched record IDs and oversized payloads do not become successful empty results. The hash identifies response bytes, not a signature; raw responses are not persisted. This is core-field validation rather than full JSON Schema validation. No automatic severity choice, local exploitability claim, batch sync, API key handling or rate-limit retry policy is provided. Five focused NVD tests and thirteen existing CVE/KEV/publication tests passed on an isolated Python checkout using synthetic data. Live API and full installed-package regression remain pending.
+
+## FIRST EPSS (explicit online lookup)
+
+```python
+from security_knowledge_core.epss import lookup
+result = lookup("CVE-2024-3094", on_date="2026-01-01")
+```
+
+Uses the [official FIRST EPSS API](https://api.first.org/epss/) for an exact public CVE identifier, optionally for a specific historical date. Preserves original decimal probability and percentile strings, score date and SHA-256 of the response. Scores and percentiles are bounded to [0, 1]. Missing scores are not_scored, not zero; network, invalid and incomplete responses are source_unavailable. A probability is a prediction for exploitation activity over the next 30 days, not CVSS severity or KEV membership. API version is not EPSS model version. No bulk download or local score cache is implemented; use the official daily feed for future bulk synchronization. Five EPSS tests and eighteen existing CVE, KEV, NVD and publication tests passed in an isolated Python 3.13.5 checkout with simulated responses. Live HTTPS and full installed-package validation remain pending.
