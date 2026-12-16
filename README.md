@@ -119,3 +119,11 @@ result = lookup("CVE-2024-3094", on_date="2026-01-01")
 ```
 
 Uses the [official FIRST EPSS API](https://api.first.org/epss/) for an exact public CVE identifier, optionally for a specific historical date. Preserves original decimal probability and percentile strings, score date and SHA-256 of the response. Scores and percentiles are bounded to [0, 1]. Missing scores are not_scored, not zero; network, invalid and incomplete responses are source_unavailable. A probability is a prediction for exploitation activity over the next 30 days, not CVSS severity or KEV membership. API version is not EPSS model version. No bulk download or local score cache is implemented; use the official daily feed for future bulk synchronization. Five EPSS tests and eighteen existing CVE, KEV, NVD and publication tests passed in an isolated Python 3.13.5 checkout with simulated responses. Live HTTPS and full installed-package validation remain pending.
+
+## Composed vulnerability profile
+
+```sh
+python -m security_knowledge_core.profile CVE-2024-3094 --cve-root /path/to/cvelistV5/cves --kev /path/to/snapshots/kev.json
+```
+
+Add `--online` to explicitly query NVD and FIRST EPSS with the public CVE identifier. Without that option neither online provider is invoked. The versioned profile preserves native CVE, KEV, NVD and EPSS responses independently, extracts structured CWE relationships with source attribution, and resolves each distinct CWE once through the existing provider. Unavailable sources are not replaced with negative results. No composite risk score or inferred vulnerability confirmation is generated. OSV remains a separate package query until an attributable CVE-to-advisory lookup is available. Three profile tests and twenty-three previous tests passed in an isolated Python checkout with synthetic records and mocked CWE/online lookups. Full-package and real-source acceptance remain pending.
