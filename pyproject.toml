@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "security-knowledge-core"
+version = "0.1.0"
+description = "Independent local-first public security reference provider"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.10,<3"]
+
+[project.scripts]
+security-knowledge = "security_knowledge_core.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["security_knowledge_core*"]
+
+[tool.setuptools.package-data]
+security_knowledge_core = ["data/*.json"]

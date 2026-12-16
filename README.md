@@ -1,1 +1,36 @@
-# security-knowledge-core
+# Security Knowledge Core
+
+Independent, local-first provider of public security references. MASVS-Tool and ShellHunter are consumers, never dependencies.
+
+## Initial slice
+
+- Versioned `knowledge-reference/v1` query/result contracts from MASVS-Tool.
+- Bundled MITRE CWE 5.0 names, source attribution and archive digest.
+- Offline lookup through a Python provider and CLI.
+- Explicit snapshot update from a local official XML archive, atomic publication and one previous copy for rollback. Single writer only; concurrent refresh coordination is pending.
+- No network access during lookup, no project evidence or private memory, no execution of external code.
+
+```sh
+python -m pip install -e .
+security-knowledge CWE-79
+security-knowledge --schema
+python -m unittest discover -s tests -v
+```
+
+To update an operator-managed snapshot, acquire the official version-specific archive separately and run:
+
+```sh
+python -m security_knowledge_core.sync_cwe ARCHIVE --source-uri OFFICIAL_URL --out /path/to/cwe.json
+security-knowledge CWE-79 --snapshot /path/to/cwe.json
+python -m security_knowledge_core.sync_cwe --rollback --out /path/to/cwe.json
+```
+
+Long-lived providers represent an immutable snapshot; replace the provider to observe updates. Only CWE is supported in this slice; other identifiers return `source_unavailable`.
+
+## Provenance and migration
+
+Extracted from [MASVS-Tool bddeaf83](https://github.com/0x15k/masvs-tool/tree/bddeaf832dc701a7047eefdbf96431fb26865844). Contract and bundled snapshot copied unchanged; the existing archive builder is adapted for independent publication. See [architecture](ARCHITECTURE.md).
+
+CWE data retains MITRE attribution and [terms of use](https://cwe.mitre.org/about/termsofuse.html). A digest records archive bytes, not a signature or independent proof of origin.
+
+Consumers have not migrated yet. No source is removed from MASVS-Tool before installed-package compatibility and regression tests. Future work: source sync scheduling, OSV/CVE and other public sources, SDK compatibility, optional service transports, freshness and failure handling.
