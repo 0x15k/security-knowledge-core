@@ -10,9 +10,11 @@ from urllib.parse import parse_qs, urlsplit
 
 from .contracts import KnowledgeProvider, ReferenceQuery
 from .corpus import CorpusMismatchError
+from .embedding_cache import SQLiteEmbeddingCache
 from .graph import SQLiteGraphReader
 from .registry import NAMESPACES, build_registry
 from .search import ReferenceSearch, SQLiteReferenceSearch
+from .semantic import EmbeddingProvider, HybridReferenceSearch, SemanticReferenceSearch
 
 
 MAX_REFERENCE_RESPONSE_BYTES = 1024 * 1024
@@ -177,12 +179,28 @@ def make_mcp_server(service: ReferenceReadService):
     return server
 
 
-def build_read_service(db: Path | None = None) -> ReferenceReadService:
-    """Use one configured corpus for both lookup and lexical search."""
+def build_read_service(db: Path | None = None, *,
+                       embedding_provider: EmbeddingProvider | None = None,
+                       embedding_cache: SQLiteEmbeddingCache | None = None) -> ReferenceReadService:
+    """Compose all enabled search modes from the same local graph."""
+    if embedding_cache is not None and embedding_provider is None:
+        raise ValueError("an embedding cache requires a provider")
     if db is None:
+        if embedding_provider is not None:
+            raise ValueError("semantic search requires a configured graph database")
         return ReferenceReadService(build_registry())
     path = Path(db).resolve()
-    return ReferenceReadService(SQLiteGraphReader(path), lexical=SQLiteReferenceSearch(path))
+    registry = SQLiteGraphReader(path)
+    lexical = SQLiteReferenceSearch(path)
+    if embedding_provider is None:
+        return ReferenceReadService(registry, lexical=lexical)
+    try:
+        rows = registry.read_public_corpus()
+        semantic = SemanticReferenceSearch(rows, embedding_provider, cache=embedding_cache)
+    except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
+        raise SearchUnavailable("reference corpus unavailable") from exc
+    return ReferenceReadService(registry, lexical=lexical, semantic=semantic,
+                                hybrid=HybridReferenceSearch(lexical, semantic))
 
 
 def main(argv=None):

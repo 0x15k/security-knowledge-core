@@ -6,6 +6,7 @@ import sqlite3
 from typing import Protocol
 
 from .contracts import KnowledgeRecord, ReferenceFound, ReferenceMiss, ReferenceQuery, ReferenceResult
+from .corpus import CorpusBudgetExceeded, CorpusMismatchError, MAX_BYTES, MAX_RECORDS
 from .registry import NAMESPACES
 from .sqlite_manifest import ALL_SOURCES, GRAPH_VERSION, MANIFEST_SCHEMA, rebuild_manifests
 
@@ -81,6 +82,27 @@ class SQLiteGraphReader:
                 return ReferenceFound(record=KnowledgeRecord.model_validate_json(row[0]))
             present = db.execute("SELECT 1 FROM sources WHERE source_id=?", (source_id,)).fetchone()
         return ReferenceMiss(identifier=identifier, status="not_found" if present else "source_unavailable")
+
+    def read_public_corpus(self) -> tuple[KnowledgeRecord, ...]:
+        """Read one bounded SQLite snapshot and close it before any model runs."""
+        records = []
+        remaining = MAX_BYTES
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN")
+            rows = db.execute(
+                "SELECT CASE WHEN length(CAST(payload AS BLOB)) <= ? THEN payload END, "
+                "length(CAST(payload AS BLOB)) FROM records ORDER BY identifier LIMIT ?",
+                (MAX_BYTES, MAX_RECORDS + 1),
+            )
+            for payload, size in rows:
+                if payload is None or size > remaining or len(records) >= MAX_RECORDS:
+                    raise CorpusBudgetExceeded("graph corpus exceeds read budget")
+                remaining -= size
+                record = KnowledgeRecord.model_validate_json(payload)
+                if record.scope != "public_reference":
+                    raise CorpusMismatchError("graph corpus contains a non-public record")
+                records.append(record)
+        return tuple(records)
 
     def neighbors(self, query, *, limit=100):
         if type(limit) is not int or not 1 <= limit <= 1000:
