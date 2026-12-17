@@ -6,8 +6,9 @@ import sqlite3
 from typing import Protocol
 
 from .contracts import KnowledgeRecord, ReferenceFound, ReferenceMiss, ReferenceQuery, ReferenceResult
-from .corpus import CorpusBudgetExceeded, CorpusMismatchError, MAX_BYTES, MAX_RECORDS
+from .corpus import CorpusBudgetExceeded, MAX_BYTES, MAX_RECORDS
 from .registry import NAMESPACES
+from .sqlite_records import decode_public_record
 from .sqlite_manifest import ALL_SOURCES, GRAPH_VERSION, MANIFEST_SCHEMA, rebuild_manifests
 
 
@@ -77,9 +78,9 @@ class SQLiteGraphReader:
         source_id = NAMESPACES.get(identifier.split("-", 1)[0])
         with closing(self._connect()) as db, db:
             db.execute("BEGIN")
-            row = db.execute("SELECT payload FROM records WHERE identifier=?", (identifier,)).fetchone()
+            row = db.execute("SELECT source_id, payload FROM records WHERE identifier=?", (identifier,)).fetchone()
             if row:
-                return ReferenceFound(record=KnowledgeRecord.model_validate_json(row[0]))
+                return ReferenceFound(record=decode_public_record(identifier, *row))
             present = db.execute("SELECT 1 FROM sources WHERE source_id=?", (source_id,)).fetchone()
         return ReferenceMiss(identifier=identifier, status="not_found" if present else "source_unavailable")
 
@@ -90,18 +91,15 @@ class SQLiteGraphReader:
         with closing(self._connect()) as db, db:
             db.execute("BEGIN")
             rows = db.execute(
-                "SELECT CASE WHEN length(CAST(payload AS BLOB)) <= ? THEN payload END, "
+                "SELECT identifier, source_id, CASE WHEN length(CAST(payload AS BLOB)) <= ? THEN payload END, "
                 "length(CAST(payload AS BLOB)) FROM records ORDER BY identifier LIMIT ?",
                 (MAX_BYTES, MAX_RECORDS + 1),
             )
-            for payload, size in rows:
+            for identifier, source_id, payload, size in rows:
                 if payload is None or size > remaining or len(records) >= MAX_RECORDS:
                     raise CorpusBudgetExceeded("graph corpus exceeds read budget")
                 remaining -= size
-                record = KnowledgeRecord.model_validate_json(payload)
-                if record.scope != "public_reference":
-                    raise CorpusMismatchError("graph corpus contains a non-public record")
-                records.append(record)
+                records.append(decode_public_record(identifier, source_id, payload))
         return tuple(records)
 
     def neighbors(self, query, *, limit=100):
@@ -116,7 +114,7 @@ class SQLiteGraphReader:
         return {"schema_version": "knowledge-graph-neighbors/v1", "identifier": identifier,
                 "truncated": len(rows) > limit, "assertions": [
                     {"from": start, "to": end, "relation": relation, "asserted_by": asserted_by,
-                     "source_id": source_id, "source": KnowledgeRecord.model_validate_json(payload).source.model_dump(mode="json")}
+                     "source_id": source_id, "source": decode_public_record(asserted_by, source_id, payload).source.model_dump(mode="json")}
                     for start, end, relation, asserted_by, source_id, payload in rows[:limit]]}
 
 

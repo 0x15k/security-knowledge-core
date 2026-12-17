@@ -311,3 +311,19 @@ Cloud validation of the harness: three source tests passed. Chromium 151 softwar
 WebGL 2 passed the interaction smoke with 120 nodes and 77 frame intervals over
 5.10 seconds, and the strict gate failed as expected on that backend. Neither result
 validates hardware WebGPU; that release gate remains open.
+
+### SQLite public-reference row integrity
+
+Exact lookup, neighbors, graph snapshots, FTS hits and manifest scans share one
+decoder. A stored payload must agree with the row identifier, the public scope
+and the source for its namespace. Inconsistent rows are rejected instead of
+returning a mismatched reference or provenance. The read service maps the error
+to its existing unavailable response. This does not repair databases or verify
+authenticity of otherwise consistent content. Existing schema and result formats
+are unchanged.
+
+Linux regression: 151 tests passed from source and separately from the installed
+wheel outside the checkout, with environment-provided dependencies; pip check
+passed. The new fixture covers identity, scope and source mismatches across the
+read paths, including the service response. The physical Explorer WebGPU gate
+remains separate.

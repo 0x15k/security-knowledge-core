@@ -1,7 +1,7 @@
 """Transactional corpus manifest metadata for the SQLite reference graph."""
 import re
 
-from .contracts import KnowledgeRecord
+from .sqlite_records import decode_public_record
 from .corpus import CorpusBudgetExceeded, CorpusMismatchError, MAX_RECORDS, corpus_manifest
 from .registry import NAMESPACES
 
@@ -26,13 +26,13 @@ END;
 
 
 def scan_manifest(db, source_id=None):
-    sql = "SELECT payload FROM records"
+    sql = "SELECT identifier, source_id, payload FROM records"
     args = ()
     if source_id is not None:
         sql += " WHERE source_id=?"
         args = (source_id,)
-    return corpus_manifest(KnowledgeRecord.model_validate_json(payload)
-                           for (payload,) in db.execute(sql, args))
+    return corpus_manifest(decode_public_record(*row)
+                           for row in db.execute(sql, args))
 
 
 def rebuild_manifests(db, selections=SELECTIONS):

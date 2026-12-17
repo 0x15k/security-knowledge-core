@@ -64,7 +64,7 @@ class ReferenceReadService:
         query = ReferenceQuery(identifier=identifier)
         try:
             payload = self._registry.lookup(query).model_dump(mode="json")
-        except (OSError, sqlite3.Error) as exc:
+        except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
             raise SearchUnavailable("reference store unavailable") from exc
         return self._bounded_payload(payload)
 

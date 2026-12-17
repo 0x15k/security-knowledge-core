@@ -5,7 +5,7 @@ import re
 import sqlite3
 from typing import Protocol
 
-from .contracts import KnowledgeRecord
+from .sqlite_records import decode_public_record
 from .sqlite_manifest import read_manifest
 from .registry import NAMESPACES
 
@@ -43,14 +43,14 @@ class SQLiteReferenceSearch:
             raise ValueError("unknown reference source")
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("search limit must be between 1 and 100")
-        sql = """SELECT r.payload, bm25(reference_fts, 8.0, 5.0, 1.0, 2.0)
+        sql = """SELECT r.identifier, r.source_id, r.payload, bm25(reference_fts, 8.0, 5.0, 1.0, 2.0) AS score
                  FROM reference_fts JOIN records r ON r.identifier=reference_fts.identifier
                  WHERE reference_fts MATCH ?"""
         params = [expression]
         if source_id is not None:
             sql += " AND r.source_id=?"
             params.append(source_id)
-        sql += " ORDER BY 2, r.identifier LIMIT ?"
+        sql += " ORDER BY score, r.identifier LIMIT ?"
         with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
             db.execute("BEGIN")
             manifest = None
@@ -59,8 +59,8 @@ class SQLiteReferenceSearch:
             rows = db.execute(sql, (*params, limit + 1)).fetchall()
         result = {"schema_version": "knowledge-reference-search/v1", "query": query,
                 "ranking": "bm25_lower_is_better", "truncated": len(rows) > limit,
-                "hits": [{"record": KnowledgeRecord.model_validate_json(payload).model_dump(mode="json"),
-                          "score": score} for payload, score in rows[:limit]]}
+                "hits": [{"record": decode_public_record(identifier, row_source, payload).model_dump(mode="json"),
+                          "score": score} for identifier, row_source, payload, score in rows[:limit]]}
         if include_manifest:
             result["corpus_manifest"] = manifest
         return result
