@@ -72,6 +72,26 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         expect(page.locator("#counts")).to_contain_text("80 nodes")
+        adapter_info = page.evaluate("""async () => {
+          if (!navigator.gpu) return {available: false};
+          const adapter = await navigator.gpu.requestAdapter({powerPreference: "high-performance"});
+          if (!adapter) return {available: false};
+          const info = adapter.info || {};
+          const device = await adapter.requestDevice();
+          const result = {
+            available: true,
+            fallback: Boolean(info.isFallbackAdapter || adapter.isFallbackAdapter),
+            vendor: info.vendor || "",
+            architecture: info.architecture || "",
+            description: info.description || "",
+            features: [...device.features].sort()
+          };
+          device.destroy();
+          return result;
+        }""")
+        if args.require_webgpu:
+            assert adapter_info["available"], "WebGPU adapter unavailable"
+            assert not adapter_info["fallback"], f"WebGPU fallback adapter: {adapter_info}"
         if args.mode != "auto":
             page.locator("#renderer").select_option(args.mode)
         expected = expected_renderer(args)
@@ -151,6 +171,7 @@ def main():
         expect(page.locator("#renderer-label")).to_have_text("Canvas")
         assert not errors, errors
         print(json.dumps({"backend":backend,"browser":browser.version,"software":args.software,
+                          "webgpu_adapter":adapter_info,
                           "exported_nodes":len(exported["nodes"]),"page_errors":errors,"status":"ok",
                           "frame_nodes":args.frame_nodes, "frame_duration_requested_ms":args.frame_ms,
                           "frame_duration_measured_ms":round(sum(frame_times), 2),

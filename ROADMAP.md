@@ -42,6 +42,18 @@ The remaining Core host check is complete at base commit `381623e5fe989f926ff443
 
 Core 0.1.0 is accepted as a local-first, opt-in public-reference SDK on the tested macOS ARM64 and Linux hosts. Future consumer adoption, production hosting and wider search-quality evaluation remain independent roadmap work; this acceptance does not change provider defaults or native advisory applicability rules.
 
+## Core and Explorer 0.2.0 final acceptance
+
+The Explorer release gate is closed on the Apple M4 Pro at commit
+`ab14374eb3523af1d77a75ac4a5cc850089e0ca6`. Chrome selected a physical Apple
+Metal 3 WebGPU adapter, created a GPU device and rendered the 120-node scene;
+WebGL 2 and Canvas passed as explicit fallbacks. The wheel and frontend rebuilt
+from their locked dependencies, 151 Python tests and 4 JavaScript tests passed,
+the real CVE-2024-56337 to CWE-367 context was displayed, and the 9,000-record
+bounded scale run completed. Safari remains unverified because its automation
+helper was unavailable; the release makes no Safari claim. See the dedicated
+[Explorer acceptance record](benchmarks/2026-12-16-explorer-macos-arm64.json).
+
 ## v0.2.0 development — Knowledge Explorer
 
 Initial optional loopback UI: bounded reference graph read from one SQLite

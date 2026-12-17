@@ -1,0 +1,66 @@
+{
+  "commit": "ab14374eb3523af1d77a75ac4a5cc850089e0ca6",
+  "platform": "macOS 27.3 arm64",
+  "cpu": "Apple M4 Pro",
+  "python": "3.13.13",
+  "chrome": "158.0.8127.108",
+  "three": "0.187.0",
+  "webgpu": {
+    "backend": "WebGPU",
+    "adapter_available": true,
+    "fallback": false,
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device_created": true,
+    "frame_nodes": 120,
+    "frame_ms_requested": 5000,
+    "frame_ms_measured": 5016.5,
+    "frame_samples": 301,
+    "frame_p50_ms": 16.7,
+    "frame_p95_ms": 16.7,
+    "page_errors": 0
+  },
+  "webgl2": {
+    "backend": "WebGL 2",
+    "frame_nodes": 120,
+    "frame_p50_ms": 16.7,
+    "frame_p95_ms": 16.7,
+    "page_errors": 0
+  },
+  "canvas": {
+    "backend": "Canvas",
+    "frame_nodes": 120,
+    "frame_p50_ms": 16.7,
+    "frame_p95_ms": 16.7,
+    "page_errors": 0
+  },
+  "explorer_checks": {
+    "catalog_references": 1650,
+    "resolved_assertions": 2886,
+    "cve": "CVE-2024-56337",
+    "documented_weakness": "CWE-367",
+    "exported_subgraph_nodes": 16,
+    "scale_records": 9000,
+    "scale_repeats": 10,
+    "scale_overview_nodes": 120,
+    "scale_overview_median_ms": 41.56,
+    "scale_depth6_median_ms": 40.39
+  },
+  "tests": {
+    "python": 151,
+    "python_failed": 0,
+    "javascript": 4,
+    "javascript_failed": 0,
+    "pip_check": "clean",
+    "bundle": "npm ci and npm run build passed"
+  },
+  "safari": {
+    "status": "not_run",
+    "reason": "Safari application automation helper was unavailable; Chrome physical WebGPU was verified."
+  },
+  "notes": [
+    "Chrome was launched without SwiftShader, software graphics, or GPU-disabling flags.",
+    "The frame sample measures requestAnimationFrame intervals during bounded rotation; it is not a production load guarantee.",
+    "The Explorer remains local-first, loopback-only, read-only for graph and observation databases, and uses explicit profile import for observations."
+  ]
+}

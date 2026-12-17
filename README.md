@@ -323,6 +323,19 @@ See [browser acceptance](benchmarks/2026-12-16-explorer-browser.json) and
 Hardware WebGPU acceptance and larger graph measurements remain distinct
 from the software-renderer smoke test.
 
+### v0.2.0 macOS ARM64 acceptance
+
+The Explorer's final Mac acceptance is recorded in
+[`benchmarks/2026-12-16-explorer-macos-arm64.json`](benchmarks/2026-12-16-explorer-macos-arm64.json).
+Chrome 158 on Apple M4 Pro selected WebGPU with an Apple Metal 3 adapter
+(`fallback=false`), created a real `GPUDevice`, and rendered the bounded 120-node
+scene with no page errors. Forced WebGL 2 and Canvas also passed the same
+interaction, export and navigation checks. The real CVE-2024-56337 context
+preserved its documented CWE-367 relation. The installed wheel passed 151 Python
+tests, 4 JavaScript tests and `pip check`; the frontend bundle rebuilt from the
+lockfile. Safari was not automated because the local browser-control helper was
+unavailable, so no Safari result is claimed.
+
 ### Advisory context and whole catalog view
 
 Cluster mode in the unfiltered overview now summarizes all catalog families

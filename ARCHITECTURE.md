@@ -70,3 +70,16 @@ The local graph writer maintains full and per-source content manifests in the sa
 The earlier sections record the sequence of implementation; semantic retrieval is now implemented. A caller-supplied local `EmbeddingProvider` builds a bounded in-memory semantic index from public reference projections. An optional dedicated SQLite cache reuses vectors keyed by model identity, dimensions, projection revision and encoder input. The SQLite FTS5 adapter remains the lexical port. Strict hybrid search compares the complete semantic corpus manifest with the lexical transaction's manifest before fusing ranks, and refuses stale or mismatched snapshots. Native CVE/OSV advisory embeddings use a separate metadata-only contract and do not replace affected-version lookup.
 
 The read service composes lookup, lexical, semantic and hybrid retrieval over one configured SQLite catalog. The REST and MCP adapters expose that same read service with a bounded result budget; the command-line launcher remains lexical-only unless a host explicitly supplies an embedding provider. No model download, remote inference, consumer dependency or device workflow is part of the default Core package. The Core 0.1.0 installed-wheel acceptance on macOS ARM64 is recorded in [HANDOFF](HANDOFF.md).
+
+## Explorer rendering boundary
+
+The optional Explorer is a consumer of the read-only transport and never a
+dependency of the knowledge engine. It bundles Three.js 0.187.0 locally and
+keeps graph state, selection, search, provenance and export independent of the
+renderer. Auto selection requests a high-performance WebGPU adapter, rejects
+fallback or recognizably software adapters, then falls back to WebGL 2 and
+Canvas. Renderer loss disposes GPU resources and restores a usable fallback;
+the graph and observation databases remain read-only. The v0.2.0 Mac acceptance
+verified a physical Apple Metal adapter in Chrome and separately exercised WebGL
+2 and Canvas. Safari acceptance remains unclaimed when browser automation is
+unavailable.

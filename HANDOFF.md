@@ -352,3 +352,33 @@ with zero page errors. A separate run on the hash-pinned 858-record ATT&CK
 projection opened a parent that previously ranked outside its lexical top
 five; the browser did not call lexical search for that identifier. Physical
 WebGPU acceptance remains separate.
+
+### v0.2.0 physical Explorer acceptance on Apple M4 Pro
+
+The final dev validation ran at `ab14374eb3523af1d77a75ac4a5cc850089e0ca6`
+on macOS 27.3 arm64 with Python 3.13.13. The package version is now 0.2.0.
+The frontend lockfile rebuilt with Three.js 0.187.0 and the installed wheel
+passed `pip check`, 151 Python tests and 4 Node tests from outside the checkout.
+
+Chrome 158 was launched without SwiftShader or software graphics flags. The
+strict browser benchmark obtained a WebGPU adapter with `vendor=apple`,
+`architecture=metal-3`, `fallback=false`, created a GPUDevice, and rendered
+the 120-node scene for 5 seconds with no page errors (301 samples, p50/p95
+16.7/16.8 ms). The same installed-wheel flow passed forced WebGL 2 and Canvas
+with 120 nodes, no page errors and the same frame sample. Automatic fallback,
+node limits, cluster inventory, minimap, depth navigation, 2D/3D switching,
+subgraph export and disposal all passed the browser smoke. The real local
+profile for CVE-2024-56337 displayed its structured CWE-367 relationship.
+
+The 9,000-record synthetic scale run completed ten repeats with 120 visible
+nodes; overview median API time was 41.56 ms and depth-6 median was 40.39 ms.
+The real bundled snapshot contains 1,650 references and 2,886 resolved
+assertions. Safari was not automated because the browser-control helper was
+unavailable. This is an explicit unverified platform result, not evidence of
+failure. Chrome is the validated physical-WebGPU browser for v0.2.0.
+
+The Explorer stays optional and local-first: graph and observation databases
+are read-only, profile import is explicit, REST is loopback-only with Host and
+Origin validation and response limits, there is no telemetry or implicit
+network access, and semantic/hybrid modes remain opt-in. Full evidence is in
+[the Mac Explorer acceptance record](benchmarks/2026-12-16-explorer-macos-arm64.json).
