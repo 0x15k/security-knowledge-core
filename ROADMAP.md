@@ -87,3 +87,13 @@ bounded API measured. Remaining release gate: physical GPU WebGPU/Metal
 acceptance on macOS ARM64 and representative graphics FPS/memory checks.
 Global native advisory indexing and larger unbounded visualization are future
 scope, not represented as completed capabilities.
+
+## Knowledge sync acceptance
+
+The opt-in `security-knowledge sync` runner is accepted on macOS ARM64 at the
+verified `dev` fix commit. It refreshes and validates ATT&CK, CAPEC, CWE and
+CISA KEV, combines them with bundled OWASP, builds a new SQLite/FTS5 generation,
+and switches `current` atomically with rollback. A live run loaded 867 ATT&CK,
+615 CAPEC, 985 CWE, 1,850 KEV and 666 OWASP records; the second run was
+unchanged, verification passed, and the launchd output parsed with `plutil`.
+Future work is limited to offline bulk providers for CVE, OSV, NVD and EPSS.

@@ -108,6 +108,13 @@ The sync never downloads models, never infers vulnerabilities by similarity
 and sends no telemetry. The design, file layout and macOS acceptance steps are
 in [docs/knowledge-sync.md](docs/knowledge-sync.md).
 
+The sync was validated on macOS ARM64 from the installed wheel: 181 tests
+passed, `pip check` was clean, a live run activated verified ATT&CK, CAPEC, CWE
+and KEV snapshots alongside bundled OWASP, a second run was unchanged, and
+`status --verify` plus launchd plist validation passed. Readers must restart to
+pick up a newly activated generation. CVE, OSV, NVD and EPSS are reported as
+unsupported for offline bulk synchronization.
+
 ## OSV advisory queries (explicit online opt-in)
 
 ```python

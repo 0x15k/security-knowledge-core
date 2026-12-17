@@ -115,7 +115,7 @@ class Layout:
     def __init__(self, root, attack_domain="enterprise"):
         if attack_domain not in ATTACK_COLLECTIONS:
             raise ValueError("unknown ATT&CK domain")
-        self.root = Path(root).absolute()
+        self.root = Path(root).expanduser().absolute()
         self.attack_domain = attack_domain
         self.sources = self.root / "sources"
         self.generations = self.root / "generations"
@@ -369,7 +369,10 @@ def verify_generation(path):
 def _point(layout, link, target):
     temporary = layout.root / f".{link.name}.{os.getpid()}.tmp"
     temporary.unlink(missing_ok=True)
-    os.symlink(os.path.relpath(target, layout.root), temporary)
+    # Resolve the symlink's parent before calculating a relative target.  On
+    # macOS `/var` aliases `/private/var`; calculating from the unresolved root
+    # would turn an already-resolved target into `/private/private/...`.
+    os.symlink(os.path.relpath(target, link.parent.resolve()), temporary)
     os.replace(temporary, link)
 
 

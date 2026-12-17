@@ -383,6 +383,28 @@ Origin validation and response limits, there is no telemetry or implicit
 network access, and semantic/hybrid modes remain opt-in. Full evidence is in
 [the Mac Explorer acceptance record](benchmarks/2026-12-16-explorer-macos-arm64.json).
 
+### Knowledge sync macOS acceptance after the v0.2.0 release
+
+The sync increment was validated from a clean installed wheel on macOS 27.3
+arm64 with Python 3.13.13. The external-wheel suite passed 181 tests with
+`pip check` clean; four tests were skipped only because the copied external
+test directory intentionally omitted the browser benchmark and deploy template
+files. The source suite covers those paths.
+
+The live first run returned `ok` and activated a verified generation containing
+ATT&CK Enterprise 20.1 (867 records), CAPEC 3.9 (615), CWE 4.22 (985), CISA
+KEV 2026.12.16 (1,850), and bundled OWASP MAS (666). The second run returned
+`ok` with all sources unchanged and no new generation. `sync status --verify`
+passed, and the generated launchd plist passed `plutil -lint`. The sync's
+REST/MCP and atomic-generation behaviors are covered by the full test suite.
+
+During final validation, a macOS `/var` symlink exposed a real rollback/previous
+generation bug: relative links were calculated from an unresolved root and
+could resolve to `/private/private/...`. The link target calculation now uses
+the resolved parent directory; post-activation restore, rollback and pruning
+pass on the Mac. CVE, OSV, NVD and EPSS remain explicitly unsupported for
+offline bulk sync until dedicated snapshot providers exist.
+
 ### Opt-in knowledge sync (dev, after v0.2.0)
 
 Baseline: v0.2.0 at `a8157dc9cf41d3f5c1fe25f2f678956054ee4158`. This adds
