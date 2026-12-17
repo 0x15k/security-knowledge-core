@@ -18,6 +18,7 @@ import unittest
 from unittest.mock import patch
 
 from security_knowledge_core import sync
+from security_knowledge_core.generation_reader import GenerationReader
 from security_knowledge_core.cli import main as cli_main
 from security_knowledge_core.kev import refresh_kev
 from security_knowledge_core.refresh_taxonomy import refresh_attack, refresh_capec
@@ -237,6 +238,86 @@ class SyncTests(unittest.TestCase):
         self.assertIn(sync.Layout(self.root).generation(self.root / "previous").name, names)
         with self.assertRaises(ValueError):
             self.run_sync(keep=1)
+
+    def test_status_health_detects_failed_and_old_runs(self):
+        self.run_sync()
+        healthy = sync.status(self.root, verify=True, require_ok=True, max_age_hours=24)
+        self.assertEqual(healthy["health"], "ok")
+        last = self.root / "state" / "last-run.json"
+        report = json.loads(last.read_text())
+        report["status"] = "partial"
+        last.write_text(json.dumps(report))
+        self.assertEqual(sync.status(self.root, require_ok=True)["health"], "degraded")
+        report["finished_at"] = "2020-01-01T00:00:00Z"
+        last.write_text(json.dumps(report))
+        self.assertEqual(sync.status(self.root, max_age_hours=24)["health"], "stale")
+        with self.assertRaises(ValueError):
+            sync.status(self.root, max_age_hours=0)
+
+
+class GenerationAdoptionTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("mcp"), "optional MCP dependency not installed")
+    def test_running_mcp_adopts_next_generation(self):
+        from mcp.shared.memory import create_connected_server_and_client_session
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "knowledge"
+            upstream = Upstream()
+            sync.run(root, providers=upstream.providers())
+            reader = GenerationReader(root)
+
+            async def check():
+                server = make_mcp_server(reader)
+                async with create_connected_server_and_client_session(server._mcp_server) as client:
+                    first = await client.call_tool("lookup_reference", {"identifier": "CWE-79"})
+                    self.assertEqual(first.structuredContent["status"], "found")
+                    before = reader.health()["generation"]
+                    upstream.cwe = cwe_snapshot("5.2", extra=2)
+                    self.assertEqual(sync.run(root, providers=upstream.providers())["status"], "ok")
+                    second = await client.call_tool("lookup_reference", {"identifier": "CWE-79"})
+                    self.assertEqual(second.structuredContent["status"], "found")
+                    self.assertNotEqual(reader.health()["generation"], before)
+
+            asyncio.run(check())
+
+    def test_running_rest_and_explorer_adopt_verified_generation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "knowledge"
+            upstream = Upstream()
+            self.assertEqual(sync.run(root, providers=upstream.providers())["status"], "ok")
+            reader = GenerationReader(root)
+            first = reader.health()["generation"]
+            service, _ = reader.snapshot()
+            with make_http_server(service, port=0, generation_reader=reader) as server:
+                worker = threading.Thread(target=server.serve_forever, daemon=True)
+                worker.start()
+                try:
+                    def get(path):
+                        with closing(HTTPConnection("127.0.0.1", server.server_port, timeout=5)) as client:
+                            client.request("GET", path)
+                            reply = client.getresponse()
+                            return reply.status, json.loads(reply.read())
+
+                    self.assertEqual(get("/v1/references/CWE-79")[1]["status"], "found")
+                    upstream.cwe = cwe_snapshot("5.2", extra=2)
+                    self.assertEqual(sync.run(root, providers=upstream.providers())["status"], "ok")
+                    code, health = get("/v1/knowledge/status")
+                    self.assertEqual(code, 200)
+                    self.assertNotEqual(health["generation"], first)
+                    self.assertIsNone(health["adoption_error"])
+                    self.assertEqual(health["last_run_status"], "ok")
+                    self.assertEqual(get("/v1/explorer/graph?center=CWE-79")[0], 200)
+                    self.assertEqual(get("/v1/search?q=CWE-79")[0], 200)
+                    with patch("security_knowledge_core.generation_reader.verify_generation",
+                               side_effect=sync.GenerationInvalid("bad generation")):
+                        upstream.cwe = cwe_snapshot("5.3", extra=3)
+                        self.assertEqual(sync.run(root, providers=upstream.providers())["status"], "ok")
+                        _, health = get("/v1/knowledge/status")
+                        self.assertEqual(health["adoption_error"], "GenerationInvalid")
+                        self.assertEqual(get("/v1/references/CWE-79")[0], 200)
+                finally:
+                    server.shutdown()
+                    worker.join(timeout=5)
 
 
 class ServedGenerationTests(unittest.TestCase):

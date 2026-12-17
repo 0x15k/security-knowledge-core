@@ -100,3 +100,7 @@ Future work is limited to offline bulk providers for CVE, OSV, NVD and EPSS.
 
 The sync increment is packaged as v0.3.0. Installing the package does not
 install a background job; an operator enables the generated scheduler.
+
+Version 0.4.0 adds live REST/MCP/Explorer adoption of
+verified generations and a last-run freshness health check. Notification
+delivery and broader advisory-source synchronization remain separate work.

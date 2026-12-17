@@ -446,3 +446,18 @@ completed a live `sync run` with ATT&CK Enterprise 20.1 (867), CAPEC 3.9
 scheduled interval; that check completed with exit code 0, `ok`, and no new
 generation because all inputs were unchanged. Browser and real-model benchmarks from v0.2.0 were not
 repeated because this release changes sync packaging and scheduling only.
+
+### Live generation adoption (v0.4.0)
+
+REST and Explorer accept `--sync-root ROOT`; MCP accepts it through the
+transport launcher. The reader checks `current` between requests, verifies a
+new generation, and builds lookup, search and graph readers over the same
+immutable database. Failed adoption retains the previous usable generation
+and reports an error through the loopback `/v1/knowledge/status` endpoint.
+A CLI health check can reject failed or old runs with
+`--require-ok --max-age-hours`.
+
+Mac validation: 184 tests passed from source and from an installed wheel
+outside the checkout, with zero skips and `pip check` clean. A regression
+exercised a live REST and Explorer server across two generation changes and
+a rejected candidate. Notification delivery remains an operator integration.

@@ -584,7 +584,9 @@ def rollback(root):
         return _report("busy", started, action="rollback")
 
 
-def status(root, *, verify=False):
+def status(root, *, verify=False, max_age_hours=None, require_ok=False):
+    if max_age_hours is not None and (type(max_age_hours) not in (int, float) or max_age_hours <= 0):
+        raise ValueError("max age must be positive hours")
     layout = Layout(root)
     current = layout.generation(layout.current)
     result = {"schema_version": "knowledge-sync-status/v1", "root": str(layout.root),
@@ -603,6 +605,20 @@ def status(root, *, verify=False):
         result["last_run"] = json.loads((layout.state / "last-run.json").read_bytes())
     except (OSError, ValueError):
         result["last_run"] = None
+    last = result["last_run"]
+    age_seconds = None
+    if isinstance(last, dict) and isinstance(last.get("finished_at"), str):
+        try:
+            finished = datetime.fromisoformat(last["finished_at"].replace("Z", "+00:00"))
+            age_seconds = max(0, int((datetime.now(timezone.utc) - finished).total_seconds()))
+        except ValueError:
+            pass
+    result["last_run_age_seconds"] = age_seconds
+    result["health"] = ("unavailable" if current is None or "error" in result else
+                        "stale" if max_age_hours is not None and
+                        (age_seconds is None or age_seconds > max_age_hours * 3600) else
+                        "degraded" if require_ok and (not isinstance(last, dict) or last.get("status") != "ok") else
+                        "ok")
     return result
 
 
@@ -673,6 +689,8 @@ def main(argv=None):
     status_parser = commands.add_parser("status", help="show the active generation and last run")
     status_parser.add_argument("--root", type=Path, required=True)
     status_parser.add_argument("--verify", action="store_true", help="re-verify digests, manifests and indexes")
+    status_parser.add_argument("--max-age-hours", type=float, help="fail health check when last run is older")
+    status_parser.add_argument("--require-ok", action="store_true", help="fail health check after a partial or failed run")
     rollback_parser = commands.add_parser("rollback", help="switch current back to the verified previous generation")
     rollback_parser.add_argument("--root", type=Path, required=True)
     schedule_parser = commands.add_parser("schedule", help="print launchd or cron configuration; installs nothing")
@@ -692,9 +710,10 @@ def main(argv=None):
                 sys.stdout.write(cron_line(args.root, schedule=args.cron, attack_domain=args.attack_domain))
             return 0
         if args.command == "status":
-            result = status(args.root, verify=args.verify)
+            result = status(args.root, verify=args.verify, max_age_hours=args.max_age_hours,
+                            require_ok=args.require_ok)
             print(json.dumps(result, sort_keys=True, ensure_ascii=False))
-            return 0 if "error" not in result else 2
+            return 0 if result["health"] == "ok" else 2
         if args.command == "rollback":
             result = rollback(args.root)
         else:

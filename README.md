@@ -81,6 +81,13 @@ Use an external scheduler and configure log rotation, failure monitoring and exe
 These commands are included in v0.3.0 and later. The v0.2.0 release wheel
 predates this feature.
 
+In v0.4.0, REST, MCP and Explorer launchers can use
+`--sync-root ROOT` to adopt each newly verified generation between requests.
+If adoption fails, the last usable generation remains active. REST and
+Explorer expose `/v1/knowledge/status`; an external monitor can use
+`security-knowledge sync status --root ROOT --verify --require-ok --max-age-hours 48`
+and treat exit code 2 as an alert. These options do not install notifications.
+
 ```sh
 security-knowledge sync run --root /path/to/knowledge
 security-knowledge sync status --root /path/to/knowledge --verify

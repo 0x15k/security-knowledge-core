@@ -207,7 +207,9 @@ def main(argv=None):
     from .transport import build_read_service, make_http_server
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", required=True, type=Path, help="existing local graph database")
+    database = parser.add_mutually_exclusive_group(required=True)
+    database.add_argument("--db", type=Path, help="existing local graph database")
+    database.add_argument("--sync-root", type=Path, help="adopt verified generations from this sync root")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--observations-db", type=Path, help="optional existing public CVE observation store")
     parser.add_argument("--model-dir", type=Path, help="opt-in to pre-provisioned local BGE model")
@@ -215,9 +217,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.embedding_cache and not args.model_dir:
         parser.error("--embedding-cache requires --model-dir")
-    reader = SQLiteGraphReader(args.db)
-    # Validate existing graph; never create or migrate it from the UI launcher.
-    reader.read_public_corpus()
     provider = cache = None
     if args.model_dir:
         from .benchmark import LocalBgeEncoder
@@ -225,9 +224,20 @@ def main(argv=None):
         provider = LocalBgeEncoder(args.model_dir)
         if args.embedding_cache:
             cache = SQLiteEmbeddingCache(args.embedding_cache)
-    service = build_read_service(args.db, embedding_provider=provider, embedding_cache=cache)
     observations = SQLiteObservationReader(args.observations_db) if args.observations_db else None
-    with make_http_server(service, port=args.port, explorer=Explorer(reader, observations)) as server:
+    if args.sync_root:
+        from .generation_reader import GenerationReader
+        generation_reader = GenerationReader(args.sync_root, embedding_provider=provider,
+                                             embedding_cache=cache, observations=observations)
+        service, explorer = generation_reader.snapshot()
+    else:
+        generation_reader = None
+        reader = SQLiteGraphReader(args.db)
+        reader.read_public_corpus()
+        service = build_read_service(args.db, embedding_provider=provider, embedding_cache=cache)
+        explorer = Explorer(reader, observations)
+    with make_http_server(service, port=args.port, explorer=explorer,
+                          generation_reader=generation_reader) as server:
         print(f"Knowledge Explorer: http://127.0.0.1:{server.server_port}/", flush=True)
         server.serve_forever()
     return 0

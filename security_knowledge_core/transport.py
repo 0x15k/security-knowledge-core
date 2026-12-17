@@ -119,7 +119,7 @@ class _BoundedLocalHTTPServer(ThreadingMixIn, _LocalHTTPServer):
 
 
 def make_http_server(service: ReferenceReadService, *, port: int = 8765,
-                     max_workers: int = 1, explorer=None) -> HTTPServer:
+                     max_workers: int = 1, explorer=None, generation_reader=None) -> HTTPServer:
     """Local read-only server; opt-in worker concurrency requires thread-safe providers."""
     if type(max_workers) is not int or not 1 <= max_workers <= 8:
         raise ValueError("REST workers must be between 1 and 8")
@@ -163,14 +163,20 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                 origin = self.headers.get("Origin")
                 # ES module fetches carry Origin even when same-origin. Permit
                 # exclusively the opt-in module's exact local origin, not APIs.
-                same_origin_module = (explorer is not None and self.path == "/explorer_gpu.js"
+                same_origin_module = ((explorer is not None or generation_reader is not None)
+                                      and self.path == "/explorer_gpu.js"
                                       and origin == f"http://{authority}")
                 if (not re.fullmatch(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", authority)
                         or (origin is not None and not same_origin_module)):
                     self._reply(403, {"error": "local_request_required"})
                     return
                 parsed = urlsplit(self.path)
-                if explorer is not None:
+                active_service, active_explorer = (generation_reader.snapshot() if generation_reader is not None
+                                                   else (service, explorer))
+                if parsed.path == "/v1/knowledge/status" and not parsed.query and generation_reader is not None:
+                    self._reply(200, generation_reader.health())
+                    return
+                if active_explorer is not None:
                     assets = {"/": ("index.html", "text/html; charset=utf-8"),
                               "/explorer.js": ("explorer.js", "text/javascript; charset=utf-8"),
                               "/explorer_graph.js": ("explorer_graph.js", "text/javascript; charset=utf-8"),
@@ -184,12 +190,12 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                         return
                     if parsed.path == "/v1/explorer/capabilities" and not parsed.query:
                         self._reply(200, {"schema_version": "knowledge-explorer-capabilities/v1",
-                                          "search_modes": service.search_modes,
-                                          "advisory_context": explorer.observations is not None,
+                                          "search_modes": active_service.search_modes,
+                                          "advisory_context": active_explorer.observations is not None,
                                           "gpu_renderer": files("security_knowledge_core").joinpath("explorer_assets", "explorer_gpu.js").is_file()})
                         return
                     if parsed.path == "/v1/explorer/advisory":
-                        if explorer.observations is None:
+                        if active_explorer.observations is None:
                             self._reply(503, {"error": "source_unavailable"})
                             return
                         params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,
@@ -201,11 +207,11 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                         if not re.fullmatch(r"[1-5]", depth) or not re.fullmatch(r"[0-9]{1,3}", limit):
                             raise ValueError("invalid advisory budget")
                         try:
-                            result = explorer.advisory_context(params.get("identifier", [""])[0],
+                            result = active_explorer.advisory_context(params.get("identifier", [""])[0],
                                                                depth=int(depth), limit=int(limit))
                         except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
                             raise SearchUnavailable("advisory unavailable") from exc
-                        self._reply(200, service._bounded_payload(result))
+                        self._reply(200, active_service._bounded_payload(result))
                         return
                     if parsed.path == "/v1/explorer/graph":
                         params = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True,
@@ -219,17 +225,17 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                             raw_depth = params.get("depth", [None])[0]
                             if raw_depth is not None and not re.fullmatch(r"[0-6]", raw_depth):
                                 raise ValueError("invalid graph depth")
-                            result = explorer.graph(center=params.get("center", [None])[0], limit=int(limit),
+                            result = active_explorer.graph(center=params.get("center", [None])[0], limit=int(limit),
                                                     depth=int(raw_depth) if raw_depth is not None else None,
                                                     family=params.get("family", [None])[0])
                         except (OSError, sqlite3.Error, CorpusMismatchError) as exc:
                             raise SearchUnavailable("graph unavailable") from exc
                         self._reply(404 if result["status"] == "not_found" else 200,
-                                    service._bounded_payload(result))
+                                    active_service._bounded_payload(result))
                         return
                 match = re.fullmatch(r"/v1/references/([A-Za-z0-9-]{1,96})", parsed.path)
                 if match and not parsed.query:
-                    result = service.lookup(match[1])
+                    result = active_service.lookup(match[1])
                     self._reply({"found": 200, "not_found": 404, "source_unavailable": 503}[result["status"]],
                                 result)
                     return
@@ -241,7 +247,7 @@ def make_http_server(service: ReferenceReadService, *, port: int = 8765,
                     limit = params.get("limit", ["20"])[0]
                     if not re.fullmatch(r"[0-9]{1,3}", limit):
                         raise ValueError("invalid query limit")
-                    self._reply(200, service.search(params.get("q", [""])[0],
+                    self._reply(200, active_service.search(params.get("q", [""])[0],
                                                    mode=params.get("mode", ["lexical"])[0],
                                                    source_id=params.get("source", [None])[0], limit=int(limit)))
                     return
@@ -317,15 +323,25 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("transport", choices=("rest", "mcp"))
     parser.add_argument("--db", type=Path, help="operator-configured local SQLite graph")
+    parser.add_argument("--sync-root", type=Path, help="adopt verified generations from this sync root")
     parser.add_argument("--port", type=int, default=8765, help="loopback REST port")
     parser.add_argument("--http-workers", type=int, choices=range(1, 9), default=1,
                         help="bounded concurrent REST workers (default: 1)")
     args = parser.parse_args(argv)
-    service = build_read_service(args.db)
+    if args.db and args.sync_root:
+        parser.error("--db and --sync-root are mutually exclusive")
+    if args.sync_root:
+        from .generation_reader import GenerationReader
+        generation_reader = GenerationReader(args.sync_root)
+        service = generation_reader
+    else:
+        generation_reader = None
+        service = build_read_service(args.db)
     if args.transport == "mcp":
         make_mcp_server(service).run(transport="stdio")
     else:
-        with make_http_server(service, port=args.port, max_workers=args.http_workers) as server:
+        with make_http_server(service, port=args.port, max_workers=args.http_workers,
+                              generation_reader=generation_reader) as server:
             server.serve_forever()
     return 0
 

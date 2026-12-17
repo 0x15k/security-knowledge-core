@@ -101,3 +101,8 @@ verified input, so one bad upstream never blocks or erases another. A rollback
 records the rejected fingerprint, so the next scheduled run does not
 reactivate the same content. Running readers resolve the database path when
 they start and keep their generation until restarted.
+
+The optional v0.4.0 generation reader checks `current` between requests. It
+verifies a candidate before constructing a new read service and Explorer over
+the same immutable database. A failed adoption retains the previous usable
+service. This composes with REST and MCP without changing reference contracts.

@@ -86,6 +86,15 @@ Readers resolve the path when they start and keep using that generation.
 Restart them after a sync to pick up new data. Do not leave a reader running
 for longer than `--keep` syncs, because pruning can remove its generation.
 
+Version 0.4.0 adds `--sync-root ROOT` to REST and Explorer.
+The live reader verifies each new generation and switches lookup, search and
+graph readers together. MCP adopts a new generation between tool calls.
+An invalid candidate leaves the last usable generation active. The loopback
+`/v1/knowledge/status` route reports the served generation, adoption error,
+last sync result and elapsed seconds. An external monitor may run
+`security-knowledge sync status --root ROOT --verify --require-ok --max-age-hours 48`;
+it exits 2 on unavailable, failed or stale state. It sends no notification.
+
 ## Scheduling (printed, never installed)
 
 The v0.3.0 wheel includes this command. Run one sync first so `ROOT/state`
