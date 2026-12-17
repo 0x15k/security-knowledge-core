@@ -83,10 +83,11 @@ async function loadGraph(center=null,familyFilter=null){
  $("view-name").textContent=center||familyFilter||"Universe";
  if(center&&!isAdvisory&&data.status==="not_found"){
   const message="Reference not found in the local catalog.";
-  status(message);$("details").replaceChildren(element("p",message,"muted"));return;
+  status(message);$("details").replaceChildren(element("p",message,"muted"));return true;
  }
  status("");if(center)inspect(center);else $("details").replaceChildren(element("p","Select a node to inspect its reference and documented relationships.","muted"));
- }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);}
+ return true;
+ }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);return false;}
 }
 function addField(box,label,value){if(value==null||value==="")return;box.append(element("div",label,"detail-label"),element("div",String(value),"detail-value"));}
 function inspectNative(n,box){
@@ -231,3 +232,31 @@ get("/v1/explorer/capabilities").then(data=>{
  for(const mode of data.search_modes){if(mode==="lexical")continue;const opt=element("option",mode);opt.value=mode;$("mode").append(opt);}
 }).catch(()=>{});
 loadGraph();
+let generationId=null,generationPolling=false,generationSupported=true;
+async function pollGeneration(){
+ if(generationPolling||!generationSupported)return;
+ generationPolling=true;
+ try{
+  const info=await get("/v1/knowledge/status");
+  if(!info.generation)return;
+  const label=$("knowledge-state");
+  label.textContent=info.adoption_error?"Prior knowledge · Update failed":info.last_run_status==="partial"?"Knowledge partial · Read-only":"Knowledge current · Read-only";
+  label.title="Generation "+info.generation;
+  if(generationId&&generationId!==info.generation){
+   const center=graph.center||null,familyFilter=graph.family||null,previousSelection=selected;
+   const previousHidden=new Set(hidden),previousClusters=clustered;
+   if(await loadGraph(center,familyFilter)){
+    hidden=previousHidden;clustered=previousClusters;clusterButton();refreshScene();renderSources();renderItems();renderCounts();
+    if(previousSelection&&graph.nodes.some(n=>n.id===previousSelection))await inspect(previousSelection);
+    status("Knowledge updated from a verified generation.");
+    generationId=info.generation;
+   }
+  }else generationId=info.generation;
+ }catch(e){
+  if(e.message==="not_found")generationSupported=false;
+  else $("knowledge-state").textContent="Knowledge status unavailable";
+ }finally{generationPolling=false;}
+}
+pollGeneration();
+setInterval(()=>{if(!document.hidden)pollGeneration();},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollGeneration();});

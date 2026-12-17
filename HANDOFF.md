@@ -461,3 +461,18 @@ Mac validation: 184 tests passed from source and from an installed wheel
 outside the checkout, with zero skips and `pip check` clean. A regression
 exercised a live REST and Explorer server across two generation changes and
 a rejected candidate. Notification delivery remains an operator integration.
+
+### Explorer live consumer (v0.5.0)
+
+An Explorer tab served by `--sync-root` now checks generation status every
+15 seconds while visible, reloads the graph when the verified generation
+changes, and keeps filters, cluster mode and selection when applicable.
+It never writes or starts a sync. Chrome 158 on macOS ARM64 observed an open
+tab update between two synthetic generations with zero page errors. The
+JavaScript UI tests cover polling and refresh wiring. This does not claim
+updated public content from the synthetic browser fixture.
+
+The v0.5.0 installed wheel passed 184 Python tests, four JavaScript tests and
+`pip check`. Chrome 158 loaded that wheel's Explorer with a physical Apple
+WebGPU backend, observed the generation change in one open tab, and reported
+zero page errors. No new model or source provider was introduced.

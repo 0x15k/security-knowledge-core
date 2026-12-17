@@ -95,6 +95,11 @@ last sync result and elapsed seconds. An external monitor may run
 `security-knowledge sync status --root ROOT --verify --require-ok --max-age-hours 48`;
 it exits 2 on unavailable, failed or stale state. It sends no notification.
 
+With v0.5.0, an Explorer tab launched using `--sync-root ROOT` polls this
+status while visible and reloads its current graph view when the served
+generation changes. The browser never starts a sync or writes data. Source
+filters, cluster view and selection are kept when still applicable.
+
 ## Scheduling (printed, never installed)
 
 The v0.3.0 wheel includes this command. Run one sync first so `ROOT/state`

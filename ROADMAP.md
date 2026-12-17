@@ -104,3 +104,8 @@ install a background job; an operator enables the generated scheduler.
 Version 0.4.0 adds live REST/MCP/Explorer adoption of
 verified generations and a last-run freshness health check. Notification
 delivery and broader advisory-source synchronization remain separate work.
+
+Version 0.5.0 completes the first in-repository consumer: Explorer detects a
+new generation in an open tab and refreshes its current view. Chrome 158 on
+macOS ARM64 observed a two-generation transition with zero page errors using
+synthetic fixtures. External product adoption remains separate.

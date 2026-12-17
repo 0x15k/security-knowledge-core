@@ -32,7 +32,7 @@ test("camera fit returns finite bounded scale, center and empty fallback",()=>{
 test("UI wiring: family navigation, cluster toggle, depth, minimap and idle rendering", async()=>{
  const vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
  const assets=path.join(__dirname,"../security_knowledge_core/explorer_assets");
- const listeners=new Map(),elements=new Map(),frames=[];
+ const listeners=new Map(),elements=new Map(),frames=[],intervals=[];
  const ctx=new Proxy({}, {get:(_t,k)=>k==="createRadialGradient"||k==="createLinearGradient"?()=>({addColorStop(){}}):()=>{}});
  function make(tag){
   return {tag,children:[],style:{},value:tag==="select"?"2":"",clientWidth:140,clientHeight:88,
@@ -45,12 +45,14 @@ test("UI wiring: family navigation, cluster toggle, depth, minimap and idle rend
   createElement:make,addEventListener(){},querySelector(){return make("div")}};
  const nodes=[{id:"CWE-1",kind:"weakness",degree:1,title:"A"},{id:"MASWE-1",kind:"weakness",degree:1,title:"B"}];
  const data={status:"ok",center:null,nodes,edges:[{from:"CWE-1",to:"MASWE-1",relation:"maps",asserted_by:"MASWE-1"}],inventory:{CWE:1,MASWE:1},truncated:false};
- const requests=[];
+ const requests=[];let currentGeneration="one";
  const sandbox={document:doc,URL,Blob,location:{origin:"http://127.0.0.1:8765"},
   matchMedia:()=>({matches:true,addEventListener(){}}),devicePixelRatio:1,
   ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>frames.push(fn),setTimeout,
+  setInterval:fn=>intervals.push(fn),
   fetch:async url=>{requests.push(String(url));let payload;
    if(url.pathname.endsWith("capabilities"))payload={search_modes:["lexical"]};
+   else if(url.pathname.endsWith("/v1/knowledge/status"))payload={generation:currentGeneration,last_run_status:"ok",adoption_error:null};
    else if(url.pathname.includes("/references/"))payload={record:{identifier:"CWE-1",title:"A",kind:"weakness",source:{name:"fixture"}}};
    else if(url.pathname.endsWith("/search"))payload={hits:[{record:{identifier:"CWE-1",title:"A",kind:"weakness"}}]};
    else if(url.searchParams.get("center")==="CWE-999")payload={status:"not_found",center:"CWE-999",nodes:[],edges:[]};
@@ -93,5 +95,12 @@ test("UI wiring: family navigation, cluster toggle, depth, minimap and idle rend
  query.value="buffer overflow";
  await submit({preventDefault(){}});
  assert(requests.some(s=>s.includes("/v1/search?q=buffer+overflow")));
+ currentGeneration="two";
+ intervals[0]();
+ await new Promise(resolve=>setImmediate(resolve));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(run("generationId"),"two");
+ assert.match(doc.getElementById("status").textContent,/updated from a verified generation/);
+ assert.equal(doc.getElementById("knowledge-state").textContent,"Knowledge current · Read-only");
 
 });

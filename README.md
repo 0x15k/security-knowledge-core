@@ -88,6 +88,15 @@ Explorer expose `/v1/knowledge/status`; an external monitor can use
 `security-knowledge sync status --root ROOT --verify --require-ok --max-age-hours 48`
 and treat exit code 2 as an alert. These options do not install notifications.
 
+In v0.5.0, an Explorer tab launched with `--sync-root` checks the served
+generation while visible. A new verified generation refreshes the current
+graph without restarting the server or tab. The header shows partial sync
+or failed adoption, while the previous usable data remains available.
+
+```sh
+security-knowledge-explorer --sync-root /path/to/knowledge
+```
+
 ```sh
 security-knowledge sync run --root /path/to/knowledge
 security-knowledge sync status --root /path/to/knowledge --verify
