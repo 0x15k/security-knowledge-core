@@ -52,9 +52,11 @@ test("UI wiring: family navigation, cluster toggle, depth, minimap and idle rend
   fetch:async url=>{requests.push(String(url));let payload;
    if(url.pathname.endsWith("capabilities"))payload={search_modes:["lexical"]};
    else if(url.pathname.includes("/references/"))payload={record:{identifier:"CWE-1",title:"A",kind:"weakness",source:{name:"fixture"}}};
+   else if(url.pathname.endsWith("/search"))payload={hits:[{record:{identifier:"CWE-1",title:"A",kind:"weakness"}}]};
+   else if(url.searchParams.get("center")==="CWE-999")payload={status:"not_found",center:"CWE-999",nodes:[],edges:[]};
    else if(url.searchParams.has("family"))payload={...data,family:url.searchParams.get("family"),nodes:[nodes[0]],edges:[]};
    else payload={...data,center:url.searchParams.get("center")};
-   return {ok:true,json:async()=>payload};}};
+   return {ok:payload.status!=="not_found",status:payload.status==="not_found"?404:200,json:async()=>payload};}};
  vm.createContext(sandbox);
  for(const f of ["explorer_graph.js","explorer.js"])vm.runInContext(fs.readFileSync(path.join(assets,f),"utf8"),sandbox);
  await new Promise(resolve=>setImmediate(resolve));
@@ -77,4 +79,19 @@ test("UI wiring: family navigation, cluster toggle, depth, minimap and idle rend
  assert(requests.some(s=>s.includes("family=CWE")));
  await run('loadGraph("CWE-1")');
  assert(requests.some(s=>s.includes("center=CWE-1")&&s.includes("depth=2")));
+ const submit=listeners.get("search:submit");
+ const query=doc.getElementById("query");
+ query.value="  attack-t1059  ";
+ await submit({preventDefault(){}});
+ assert.equal(doc.getElementById("view-name").textContent,"ATTACK-T1059");
+ assert(requests.some(s=>s.includes("center=ATTACK-T1059")));
+ assert(!requests.some(s=>s.includes("/v1/search")));
+ query.value="CWE-999";
+ await submit({preventDefault(){}});
+ assert.match(doc.getElementById("status").textContent,/not found/i);
+ assert(!requests.some(s=>s.includes("/v1/references/CWE-999")));
+ query.value="buffer overflow";
+ await submit({preventDefault(){}});
+ assert(requests.some(s=>s.includes("/v1/search?q=buffer+overflow")));
+
 });

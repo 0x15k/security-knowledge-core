@@ -337,3 +337,18 @@ the exact identifier in the top five for 3,115 of 3,123 identifier queries.
 The other eight were ATT&CK parents ranked below sub-techniques. Use exact
 lookup when identity, not relevance, is the contract. No ranking defaults,
 embedding behavior or physical WebGPU acceptance changed.
+
+### Exact reference navigation in Explorer
+
+Submitting a recognized catalog identifier opens that record's existing
+neighborhood route and inspector directly. Free text still uses the selected
+search mode and CVEs keep their native context route. When a catalog identifier
+is absent, the Explorer explicitly reports that it is not in the local catalog.
+No changes to API schemas, lexical scoring or providers.
+
+Four Node tests passed. Chromium 151 software WebGL 2 verified free text,
+exact navigation, a missing ID and the existing interaction/export sequence,
+with zero page errors. A separate run on the hash-pinned 858-record ATT&CK
+projection opened a parent that previously ranked outside its lexical top
+five; the browser did not call lexical search for that identifier. Physical
+WebGPU acceptance remains separate.

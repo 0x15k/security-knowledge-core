@@ -14,10 +14,10 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let spinning=!reduced.matches,drag=null,graphRequest=0,detailRequest=0,searchRequest=0,lastTime=0;
 const status = s => {$("status").textContent=s;};
 function element(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
-async function get(path,params={}){
+async function get(path,params={},allowNotFound=false){
  const url=new URL(path,location.origin);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
  const res=await fetch(url,{cache:"no-store"});const data=await res.json();
- if(!res.ok)throw Error(data.error||data.status||("HTTP "+res.status));return data;
+ if(!res.ok&&!(allowNotFound&&res.status===404&&data.status==="not_found"))throw Error(data.error||data.status||("HTTP "+res.status));return data;
 }
 function visible(){return graph.nodes.filter(n=>!hidden.has(family(n)));}
 function layout(nodes,edges){
@@ -78,9 +78,14 @@ async function loadGraph(center=null,familyFilter=null){
  if(isAdvisory&&Number($("depth").value)>5)$("depth").value="5";
  const limit=Number($("node-limit").value)||80;
  const data=isAdvisory?await get("/v1/explorer/advisory",{identifier:center,limit,depth:$("depth").value}):
- await get("/v1/explorer/graph",center?{center,limit,depth:$("depth").value}:familyFilter?{family:familyFilter,limit}:{limit});if(token!==graphRequest)return;
+ await get("/v1/explorer/graph",center?{center,limit,depth:$("depth").value}:familyFilter?{family:familyFilter,limit}:{limit},Boolean(center));if(token!==graphRequest)return;
  graph=data;$("catalog-heading").textContent=isAdvisory?"Context families":"Catalog families";if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();if(center)fitCamera();renderSources();renderItems();renderCounts();
- $("view-name").textContent=center||familyFilter||"Universe";status("");if(center)inspect(center);else $("details").replaceChildren(element("p","Select a node to inspect its reference and documented relationships.","muted"));
+ $("view-name").textContent=center||familyFilter||"Universe";
+ if(center&&!isAdvisory&&data.status==="not_found"){
+  const message="Reference not found in the local catalog.";
+  status(message);$("details").replaceChildren(element("p",message,"muted"));return;
+ }
+ status("");if(center)inspect(center);else $("details").replaceChildren(element("p","Select a node to inspect its reference and documented relationships.","muted"));
  }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);}
 }
 function addField(box,label,value){if(value==null||value==="")return;box.append(element("div",label,"detail-label"),element("div",String(value),"detail-value"));}
@@ -119,7 +124,8 @@ async function inspect(id){
  row.append(element("div",e.relation+" · "+(e.from===id?"outgoing":"incoming")),b,element("div","Asserted by "+e.asserted_by,"muted"));box.append(row);}
  }catch(e){if(token===detailRequest)box.replaceChildren(element("p","Reference unavailable: "+e.message,"muted"));}
 }
-$("search").addEventListener("submit",async e=>{e.preventDefault();const q=$("query").value.trim();if(!q)return;if(/^CVE-[0-9]{4}-[0-9]{4,}$/i.test(q)){loadGraph(q.toUpperCase());return;}const token=++searchRequest;++graphRequest;status("Searching local index…");
+$("search").addEventListener("submit",async e=>{e.preventDefault();const q=$("query").value.trim();if(!q)return;const exact=/^(?:(?:CWE|CAPEC|MASWE)-[0-9]+|(?:MASVS|MASTG)-[A-Z0-9]+(?:-[A-Z0-9]+)*|ATTACK-[A-Z]+[0-9]+(?:-[0-9]+)?|CVE-[0-9]{4}-[0-9]{4,})$/i;
+ if(q.length<=96&&exact.test(q))return loadGraph(q.toUpperCase());const token=++searchRequest;++graphRequest;status("Searching local index…");
  try{const data=await get("/v1/search",{q,limit:30,mode:$("mode").value});if(token!==searchRequest)return;searchResults=data.hits.map(h=>({id:h.record.identifier,title:h.record.title,kind:h.record.kind}));renderItems();status(searchResults.length+" "+$("mode").value+" results — select a reference");}catch(e){if(token===searchRequest)status("Search unavailable: "+e.message);}
 });
 const mini=$("minimap"),miniCtx=mini.getContext("2d");
