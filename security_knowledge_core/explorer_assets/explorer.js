@@ -7,6 +7,7 @@ const family = n => n.family||n.id.split("-")[0];
 const groupColors = new Map();
 const color = n => groupColors.get(family(n))||palette[hash(family(n))%palette.length];
 let graph={nodes:[],edges:[]},positions=new Map(),projected=[],selected=null,hidden=new Set(),searchResults=null;
+let trail=null,trailIndex=0;
 let gpu=null,gpuAvailable=false,gpuRequest=0,advisoryAvailable=false;
 let clustered=false,scene={nodes:[],edges:[]},scenePositions=new Map(),dirty=true,miniMap=null;
 let width=0,height=0,yaw=-.3,pitch=.18,zoom=1,panX=0,panY=0,flat=false;
@@ -35,6 +36,7 @@ function layout(nodes,edges){
 }
 function refreshScene(){
  const nodes=visible(),ids=new Set(nodes.map(n=>n.id)),edges=graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to));
+ if(trail&&(!ids.has(trail.edge.from)||!ids.has(trail.edge.to))){trail=null;renderTrail();}
  if(clustered&&graph.catalog_summary){
   const n=graph.catalog_summary.nodes.filter(n=>!hidden.has(n.id)),ids=new Set(n.map(n=>n.id));
   scene={nodes:n,edges:graph.catalog_summary.edges.filter(e=>ids.has(e.from)&&ids.has(e.to))};
@@ -61,7 +63,16 @@ function renderItems(){
  btn.addEventListener("click",()=>searchResults?loadGraph(n.id):inspect(n.id));box.append(btn);}
  if(!list.length)box.append(element("p","No matching references.","muted"));
 }
+function setFamiliesVisible(show){
+ if(show&&(graph.center||graph.family)){loadGraph();return;}
+ hidden=show?new Set():new Set(graph.nodes.map(family));
+ renderSources();renderItems();renderCounts();refreshScene();
+}
+$("show-all-sources").onclick=()=>setFamiliesVisible(true);
+$("hide-all-sources").onclick=()=>setFamiliesVisible(false);
+$("restore-families").onclick=()=>setFamiliesVisible(true);
 function renderCounts(){const shown=new Set(visible().map(n=>n.id));const count=graph.edges.filter(e=>shown.has(e.from)&&shown.has(e.to)).length;
+ $("empty-graph").hidden=shown.size!==0||graph.nodes.length===0;
  if(clustered&&graph.catalog_summary){
   const groups=graph.catalog_summary.nodes.filter(n=>!hidden.has(n.id)),ids=new Set(groups.map(n=>n.id));
   const total=groups.reduce((sum,n)=>sum+n.count,0),internal=groups.reduce((sum,n)=>sum+n.internal,0);
@@ -79,7 +90,7 @@ async function loadGraph(center=null,familyFilter=null){
  const limit=Number($("node-limit").value)||80;
  const data=isAdvisory?await get("/v1/explorer/advisory",{identifier:center,limit,depth:$("depth").value}):
  await get("/v1/explorer/graph",center?{center,limit,depth:$("depth").value}:familyFilter?{family:familyFilter,limit}:{limit},Boolean(center));if(token!==graphRequest)return;
- graph=data;$("catalog-heading").textContent=isAdvisory?"Context families":"Catalog families";if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();if(center)fitCamera();renderSources();renderItems();renderCounts();
+ graph=data;trail=null;renderTrail();$("catalog-heading").textContent=isAdvisory?"Context families":"Catalog families";if(center||familyFilter){clustered=false;clusterButton();}groupColors.clear();Object.keys(data.inventory||Object.fromEntries(data.nodes.map(n=>[family(n),true]))).sort().forEach((name,i)=>groupColors.set(name,palette[i%palette.length]));positions=layout(data.nodes,data.edges);hidden.clear();selected=null;reset();refreshScene();if(center)fitCamera();renderSources();renderItems();renderCounts();
  $("view-name").textContent=center||familyFilter||"Universe";
  if(center&&!isAdvisory&&data.status==="not_found"){
   const message="Reference not found in the local catalog.";
@@ -90,6 +101,58 @@ async function loadGraph(center=null,familyFilter=null){
  }catch(e){if(token===graphRequest)status("Graph unavailable: "+e.message);return false;}
 }
 function addField(box,label,value){if(value==null||value==="")return;box.append(element("div",label,"detail-label"),element("div",String(value),"detail-value"));}
+const relationGuide={
+ related_weakness:"The source lists this weakness alongside the attack pattern. It does not establish that a product is affected.",
+ taxonomy_mapping:"The source maps one catalog entry to another taxonomy. This is classification, not evidence of an incident.",
+ maps_to_cwe:"The source maps this reference to a CWE weakness category. It does not identify a vulnerable product.",
+ maps_to_control:"The source associates a weakness with a security control. It is not proof that a product satisfies the control.",
+ evaluates:"The source connects a test and a weakness it evaluates. A test reference is not a test result.",
+ has_test:"The source lists a test for this reference. No test execution is implied.",
+ mitigated_by:"The source points to mitigation guidance. It does not establish that a mitigation was applied.",
+ mitigates:"The source links guidance to a weakness it addresses. It does not establish effectiveness in a specific product.",
+ covered_by:"The source connects this reference to coverage guidance. Coverage is not a measured result.",
+ demonstrates:"The source connects a demonstration to this reference. It is not evidence of a real incident.",
+ has_demo:"The source lists a demonstration for this reference. It is not evidence of a real incident."
+};
+function relationshipRow(e,id){
+ const other=e.from===id?e.to:e.from,row=element("div",null,"rel"),head=element("div",null,"rel-head"),button=element("button",other);
+ button.onclick=()=>inspect(other);
+ head.append(element("span",String(e.relation).replaceAll("_"," ")),button);
+ const evidence=element("details",null,"relation-evidence");
+ evidence.append(element("summary","Meaning & provenance"),element("p",relationGuide[e.relation]||"This link is a source assertion, not a similarity score or a product finding."));
+ if(e.source?.name) evidence.append(element("p","Source: "+e.source.name+(e.source.revision?" · revision "+e.source.revision:"")));
+ else if(e.source_id)evidence.append(element("p","Observation source: "+e.source_id));
+ if(e.asserted_by)evidence.append(element("p","Asserted by: "+e.asserted_by));
+ if(e.observation_sha256)evidence.append(element("p","Observation SHA-256: "+e.observation_sha256));
+ if(e.source?.uri){try{const url=new URL(e.source.uri);if(url.protocol==="https:"){const link=element("a","Source ↗");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";evidence.append(link);}}catch{}}
+ row.append(head,element("small",e.from===id?"Outgoing assertion":"Incoming assertion"),evidence);
+ return row;
+}
+function renderTrail(){
+ const prompt=$("trail-prompt"),start=$("trail-start"),stop=$("trail-stop");
+ stop.hidden=!trail;start.textContent=trail?.step===2?"Another trail":trail?"New trail":"Start trail";
+ if(!trail){prompt.textContent="Follow one real source assertion in two steps.";return;}
+ const e=trail.edge,label=String(e.relation).replaceAll("_"," ");
+ if(trail.step===0)prompt.textContent="Step 1 of 2 · Select "+e.from+" in the graph or References list.";
+ else if(trail.step===1)prompt.textContent="Step 2 of 2 · Follow its “"+label+"” link to "+e.to+". Open “Meaning & provenance” to check the evidence.";
+ else prompt.textContent="Trail complete · "+e.from+" → "+label+" → "+e.to+". Source: "+(e.source?.name||e.source_id||e.asserted_by||"catalog")+(e.source?.revision?" · revision "+e.source.revision:"")+". This link alone does not prove product impact.";
+}
+function startTrail(){
+ const shown=new Set(visible().map(n=>n.id));
+ const candidates=graph.edges.filter(e=>shown.has(e.from)&&shown.has(e.to)&&e.from!==e.to);
+ if(!candidates.length){$("trail-prompt").textContent="No documented link is visible here. Show families or expand a reference, then try again.";return;}
+ const preferred=candidates.filter(e=>e.from===selected),pool=preferred.length?preferred:candidates;
+ const edge=pool[trailIndex++%pool.length];
+ trail={edge,step:selected===edge.from?1:0};renderTrail();
+}
+$("trail-start").onclick=startTrail;
+$("trail-stop").onclick=()=>{trail=null;renderTrail();};
+function advanceTrail(id){
+ if(!trail)return;
+ if(trail.step===0&&id===trail.edge.from)trail.step=1;
+ else if(trail.step===1&&id===trail.edge.to)trail.step=2;
+ renderTrail();
+}
 function inspectNative(n,box){
  box.replaceChildren(element("div",n.native_id||n.id,"detail-id"),element("div",n.title||n.id,"detail-title"));
  addField(box,"Kind",n.kind);addField(box,"Status",n.status);
@@ -104,12 +167,11 @@ function inspectNative(n,box){
  }
  box.append(element("h2","Documented relationships"));
  for(const e of graph.edges.filter(e=>e.from===n.id||e.to===n.id)){
-  const other=e.from===n.id?e.to:e.from,row=element("div",null,"rel"),button=element("button",other);button.onclick=()=>inspect(other);
-  row.append(element("div",e.relation),button,element("div","Source: "+e.source_id+" · "+(e.observation_sha256||e.asserted_by),"muted"));box.append(row);
+  box.append(relationshipRow(e,n.id));
  }
 }
 async function inspect(id){
- selected=id;dirty=true;renderItems();const token=++detailRequest,box=$("details");box.replaceChildren(element("p","Loading reference…","muted"));
+ selected=id;advanceTrail(id);dirty=true;renderItems();const token=++detailRequest,box=$("details");box.replaceChildren(element("p","Loading reference…","muted"));
  const node=graph.nodes.find(n=>n.id===id);
  if(node?.native_details){inspectNative(node,box);return;}
  try{const data=await get("/v1/references/"+encodeURIComponent(id));if(token!==detailRequest)return;const n=data.record;
@@ -121,8 +183,7 @@ async function inspect(id){
  const actions=element("div",null,"detail-actions"),focus=element("button","Expand neighborhood");focus.onclick=()=>loadGraph(id);actions.append(focus);box.append(actions);
  const list=graph.edges.filter(e=>e.from===id||e.to===id);box.append(element("h2","Relationships in view"));
  if(!list.length)box.append(element("p","No documented edges in this view.","muted"));
- for(const e of list){const other=e.from===id?e.to:e.from,row=element("div",null,"rel"),b=element("button",other);b.onclick=()=>inspect(other);
- row.append(element("div",e.relation+" · "+(e.from===id?"outgoing":"incoming")),b,element("div","Asserted by "+e.asserted_by,"muted"));box.append(row);}
+ for(const e of list)box.append(relationshipRow(e,id));
  }catch(e){if(token===detailRequest)box.replaceChildren(element("p","Reference unavailable: "+e.message,"muted"));}
 }
 $("search").addEventListener("submit",async e=>{e.preventDefault();const q=$("query").value.trim();if(!q)return;const exact=/^(?:(?:CWE|CAPEC|MASWE)-[0-9]+|(?:MASVS|MASTG)-[A-Z0-9]+(?:-[A-Z0-9]+)*|ATTACK-[A-Z]+[0-9]+(?:-[0-9]+)?|CVE-[0-9]{4}-[0-9]{4,})$/i;

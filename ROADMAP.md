@@ -109,3 +109,9 @@ Version 0.5.0 completes the first in-repository consumer: Explorer detects a
 new generation in an open tab and refreshes its current view. Chrome 158 on
 macOS ARM64 observed a two-generation transition with zero page errors using
 synthetic fixtures. External product adoption remains separate.
+
+Version 0.6.0 improves Explorer navigation and interpretation. Show all now
+recovers an empty graph and returns focused views to the overview. The inspector
+explains documented assertions and provenance, and an optional Evidence trail
+walks through a real link in the bounded graph. Auto keeps WebGPU as the preferred
+backend while retaining WebGL 2 and Canvas for compatibility.

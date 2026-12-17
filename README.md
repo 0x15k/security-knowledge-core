@@ -330,12 +330,12 @@ inspector uses the existing lookup contract. Search results are not inferred
 graph edges. Node positions and animated particles are for navigation, not
 severity, semantic distance, or live attack telemetry.
 
-This initial renderer uses local Canvas perspective projection of three-dimensional
-positions, not a GPU/WebGL engine. Rotate, pan, zoom, switch 2D/3D, filter visible
-families, inspect nodes and export the visible subgraph. No frontend dependency
-or automatic model download is required. Browser/GPU performance, native advisory
-graph integration, multilingual UI and large-graph visualization remain future work.
-The ordinary REST and MCP launchers are unchanged and do not expose Explorer.
+The Explorer projects three-dimensional positions and renders the graph using
+WebGPU when the browser provides a suitable adapter. WebGL 2 and Canvas remain
+automatic compatibility fallbacks. Rotate, pan, zoom, switch 2D/3D, filter
+visible families, inspect nodes and export the visible subgraph. No automatic
+model download is required. The ordinary REST and MCP launchers do not expose
+Explorer.
 
 ### Explorer catalog navigation
 
@@ -345,6 +345,13 @@ the same SQLite snapshot. Select a family to browse it, or open any reference
 and choose a neighborhood depth (1–6). The graph endpoint also accepts depth 0
 for a single reference. The minimap lets you recenter a zoomed or panned view;
 Fit graph returns all visible nodes to the viewport.
+
+Show all restores hidden families; from a focused family or reference it returns
+to the full overview. When every family is hidden, the graph offers a visible
+recovery button. The inspector explains each source assertion and exposes its
+source and revision. An optional two-step Evidence trail selects an actual link
+in the current bounded view and guides the user through both references. It
+does not create relationships, risk scores or conclusions about product impact.
 
 Cluster view collapses visible references by their identifier family. Cluster
 lines count documented assertions in the displayed subgraph; they are not
@@ -356,10 +363,11 @@ frontend dependencies were introduced.
 
 ### Modern GPU renderer
 
-The development distribution now includes a local Three.js 0.187.0 module
-using WebGPURenderer. Auto prefers WebGPU on a suitable non-emulated adapter,
-then WebGL 2, then Canvas. The renderer selector also allows forcing WebGL 2 or
-Canvas. The original view state, selection, minimap and exported references
+The distribution includes a local Three.js 0.187.0 module using WebGPURenderer.
+Auto prefers WebGPU on a suitable non-emulated adapter, then WebGL 2, then
+Canvas. Manual backend controls are under Graphics for diagnosis. The graph uses
+the selected backend for nodes, connections and particles, with a Canvas overlay
+for labels and interaction. The view state, selection, minimap and exported references
 remain independent of the graphics backend. Assets and third-party license
 are bundled in the wheel; the browser needs no CDN. Only maintainers rebuilding
 the bundle need Node and npm:

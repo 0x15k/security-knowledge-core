@@ -476,3 +476,27 @@ The v0.5.0 installed wheel passed 184 Python tests, four JavaScript tests and
 `pip check`. Chrome 158 loaded that wheel's Explorer with a physical Apple
 WebGPU backend, observed the generation change in one open tab, and reported
 zero page errors. No new model or source provider was introduced.
+
+### Explorer navigation and evidence trail (v0.6.0)
+
+The Explorer sidebar now provides Show all and Hide all. Show all returns a
+focused family or reference view to the overview; the empty graph also has a
+recovery button. Auto remains the default graphics mode, with WebGPU preferred
+on a suitable adapter. WebGL 2 and Canvas are compatibility fallbacks available
+under Graphics for diagnosis. Canvas remains the overlay for labels and input.
+
+The inspector explains how to interpret nodes and assertions. Each documented
+link exposes its meaning, source, revision and assertion identity when present.
+The optional two-step Evidence trail chooses an actual visible assertion and
+guides the user through its endpoints. No inferred or synthetic edge is added,
+and completion does not claim product impact. This is a bounded educational UI
+feature, not a change to the Core graph or source contracts.
+
+Mac acceptance used ARM64 Python 3.13.13 and SQLite 3.54.1 with FTS5. Source
+and installed-wheel suites each passed 184 Python tests; the JavaScript suite
+passed four tests, all with zero failures or skips. `pip check` was clean. A
+real Chrome 159 session against the installed wheel exercised hide and restore,
+family-to-overview recovery, relation provenance, a CAPEC-1 → CWE-285 trail,
+and WebGPU → WebGL 2 → Canvas → WebGPU with zero page errors. The example trail
+used the current public catalog, not a synthetic fixture. The browser result
+is functional evidence, not a new FPS benchmark.
