@@ -88,6 +88,11 @@ for longer than `--keep` syncs, because pruning can remove its generation.
 
 ## Scheduling (printed, never installed)
 
+The v0.3.0 wheel includes this command. Run one sync first so `ROOT/state`
+exists before launchd opens its log paths. Install the wheel in a durable
+virtual environment; a job generated from a temporary environment will stop
+working when that environment is removed.
+
 ```sh
 security-knowledge sync schedule launchd --root ~/Library/Application\ Support/security-knowledge > ~/Library/LaunchAgents/local.security-knowledge.sync.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.security-knowledge.sync.plist

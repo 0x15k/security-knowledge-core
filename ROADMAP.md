@@ -97,3 +97,6 @@ and switches `current` atomically with rollback. A live run loaded 867 ATT&CK,
 615 CAPEC, 985 CWE, 1,850 KEV and 666 OWASP records; the second run was
 unchanged, verification passed, and the launchd output parsed with `plutil`.
 Future work is limited to offline bulk providers for CVE, OSV, NVD and EPSS.
+
+The sync increment is packaged as v0.3.0. Installing the package does not
+install a background job; an operator enables the generated scheduler.

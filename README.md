@@ -78,6 +78,9 @@ Use an external scheduler and configure log rotation, failure monitoring and exe
 
 ## Opt-in knowledge sync
 
+These commands are included in v0.3.0 and later. The v0.2.0 release wheel
+predates this feature.
+
 ```sh
 security-knowledge sync run --root /path/to/knowledge
 security-knowledge sync status --root /path/to/knowledge --verify

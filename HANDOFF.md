@@ -428,7 +428,21 @@ Cloud validation on Linux with Python 3.13:
 - Live ATT&CK refresh from the official GitHub index and bundles: Enterprise 20.1 had 867 techniques, Mobile 20.1 had 190.
 - Live `sync run` from the installed console script: the proxy refused `cwe-api.mitre.org`, `capec.mitre.org` and `www.cisa.gov`. The run returned `partial`, activated a verified generation with ATT&CK 867, CWE 984 (bundled) and OWASP 666, and kept serving it. The second run was `ok` and unchanged, with no new generation. `status --verify` passed, the launchd plist parsed, and REST served `ATTACK-T1059-001` and lexical search from `ROOT/current/knowledge.db`.
 
-Pending on the Mac: the live CWE, CAPEC and KEV downloads, a full `ok` run
-with all five sources, and `plutil -lint` on the printed plist, following
-"macOS acceptance for a local agent" in the sync doc. `main` is not updated
-until that acceptance passes.
+The subsequent macOS acceptance above completed the live CWE, CAPEC and KEV
+downloads, a full `ok` run with all five sources, and `plutil -lint`.
+This sync increment is released as v0.3.0. The v0.2.0 tag and wheel remain
+the earlier Explorer release and do not contain the sync command.
+
+### v0.3.0 installed release and local scheduling
+
+On macOS ARM64, the v0.3.0 wheel installed into a clean Python 3.13 virtual
+environment with the MCP extra. The 181 copied tests passed with no skips or
+failures, and `pip check` found no broken requirements. A persistent root
+completed a live `sync run` with ATT&CK Enterprise 20.1 (867), CAPEC 3.9
+(615), CWE 4.22 (985), CISA KEV 2026.12.16 (1,850), and bundled OWASP MAS
+(666). `sync status --verify` passed. The generated daily launchd job passed
+`plutil -lint` and was bootstrapped for the user session. An operator may use
+`launchctl kickstart` to exercise the installed command before the first
+scheduled interval; that check completed with exit code 0, `ok`, and no new
+generation because all inputs were unchanged. Browser and real-model benchmarks from v0.2.0 were not
+repeated because this release changes sync packaging and scheduling only.
