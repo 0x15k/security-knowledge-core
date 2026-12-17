@@ -292,3 +292,22 @@ dependencies); four Node tests pass. The actual installed-wheel Chromium
 browser smoke (software WebGL 2) also passed catalog-wide clusters, 120 nodes,
 CVE context, search, depth, 2D/3D and export with zero page errors. A short
 34-frame sample had median 16.7 ms / p95 133.3 ms, which is not hardware FPS.
+
+### Physical WebGPU gate
+
+From the repository root with the Core and Playwright installed and Chromium available:
+
+```sh
+PYTHONPATH=. python benchmarks/explorer_browser.py --require-webgpu --frame-nodes 120 --frame-ms 30000 --screenshots /tmp/explorer-webgpu
+```
+
+Use a physical GPU and do not add `--software`. The command rejects conflicting renderer
+options and fails if the active renderer is not WebGPU. The JSON records backend, browser,
+page errors, requested and measured frame window, node count and timing. The frame metrics
+measure intervals during automatic rotation; the rest of the script separately checks UI
+interactions. Review the timings against the intended hardware and workload before release.
+
+Cloud validation of the harness: three source tests passed. Chromium 151 software
+WebGL 2 passed the interaction smoke with 120 nodes and 77 frame intervals over
+5.10 seconds, and the strict gate failed as expected on that backend. Neither result
+validates hardware WebGPU; that release gate remains open.

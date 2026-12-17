@@ -15,9 +15,7 @@ from security_knowledge_core.registry import ReferenceConfig
 from security_knowledge_core.transport import build_read_service, make_http_server
 
 
-def main():
-    from playwright.sync_api import expect, sync_playwright
-
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="optional installed Chromium executable")
     parser.add_argument("--mode", choices=("auto", "webgl", "canvas"), default="auto")
@@ -25,9 +23,30 @@ def main():
     parser.add_argument("--screenshots", type=Path, help="optional output directory")
     parser.add_argument("--observations-db", type=Path)
     parser.add_argument("--cve-id", help="optional CVE already in the supplied observation DB")
-    args = parser.parse_args()
+    parser.add_argument("--require-webgpu", action="store_true",
+                        help="fail if the browser falls back to another renderer")
+    parser.add_argument("--frame-nodes", type=int, choices=(80, 120), default=80)
+    parser.add_argument("--frame-ms", type=int, default=1200)
+    args = parser.parse_args(argv)
+    if args.require_webgpu and (args.mode != "auto" or args.software):
+        parser.error("--require-webgpu requires auto mode without --software")
+    if not 1000 <= args.frame_ms <= 120000:
+        parser.error("--frame-ms must be between 1000 and 120000")
     if bool(args.observations_db) != bool(args.cve_id):
         parser.error("--observations-db and --cve-id must be supplied together")
+    return args
+
+
+def expected_renderer(args):
+    if args.require_webgpu:
+        return "WebGPU"
+    return {"webgl": "WebGL 2", "canvas": "Canvas"}.get(args.mode)
+
+
+def main():
+    args = parse_args()
+    from playwright.sync_api import expect, sync_playwright
+
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
@@ -55,7 +74,7 @@ def main():
         expect(page.locator("#counts")).to_contain_text("80 nodes")
         if args.mode != "auto":
             page.locator("#renderer").select_option(args.mode)
-        expected = {"webgl":"WebGL 2", "canvas":"Canvas"}.get(args.mode)
+        expected = expected_renderer(args)
         if expected:
             expect(page.locator("#renderer-label")).to_have_text(expected, timeout=15000)
         else:
@@ -65,14 +84,29 @@ def main():
         page.wait_for_timeout(500)
         if args.screenshots:
             page.screenshot(path=str(args.screenshots / "overview.png"))
+        if args.frame_nodes != 80:
+            page.locator("#node-limit").select_option(str(args.frame_nodes))
+            expect(page.locator("#counts")).to_contain_text(f"{args.frame_nodes} nodes")
+        expect(page.locator("#renderer-label")).to_have_text(backend)
         page.locator("#rotate").click()
-        frame_times = page.evaluate("""() => new Promise(resolve => {
-          const samples=[]; let then=performance.now(), start=then;
-          function tick(now){samples.push(now-then);then=now;
-            if(now-start>=1200)resolve(samples.slice(1));else requestAnimationFrame(tick);}
+        frame_times = page.evaluate("""({duration, backend}) => new Promise((resolve, reject) => {
+          const samples=[]; let start, then;
+          const watchdog=setTimeout(() => reject(new Error("Frame sample timed out")), duration + 5000);
+          function tick(now){
+            if(document.querySelector("#renderer-label").textContent.trim() !== backend){
+              clearTimeout(watchdog); reject(new Error("Renderer changed during frame sample")); return;
+            }
+            if(start === undefined) start=now;
+            else samples.push(now-then);
+            then=now;
+            if(now-start>=duration){clearTimeout(watchdog); resolve(samples);}
+            else requestAnimationFrame(tick);
+          }
           requestAnimationFrame(tick);
-        })""")
+        })""", {"duration": args.frame_ms, "backend": backend})
+        assert frame_times, "No frame intervals measured"
         page.locator("#rotate").click()
+        expect(page.locator("#renderer-label")).to_have_text(backend)
         page.locator("#clusters").click()
         expect(page.locator("#counts")).to_contain_text("1,650 references")
         if args.screenshots:
@@ -112,9 +146,11 @@ def main():
         assert not errors, errors
         print(json.dumps({"backend":backend,"browser":browser.version,"software":args.software,
                           "exported_nodes":len(exported["nodes"]),"page_errors":errors,"status":"ok",
+                          "frame_nodes":args.frame_nodes, "frame_duration_requested_ms":args.frame_ms,
+                          "frame_duration_measured_ms":round(sum(frame_times), 2),
                           "frame_samples":len(frame_times),
                           "frame_median_ms":round(statistics.median(frame_times), 2) if frame_times else None,
-                          "frame_p95_ms":round(sorted(frame_times)[max(0, int(len(frame_times)*.95)-1)],2) if frame_times else None}, indent=2))
+                          "frame_p95_ms":round(sorted(frame_times)[max(0, (95*len(frame_times)+99)//100-1)],2) if frame_times else None}, indent=2))
     return 0
 
 
