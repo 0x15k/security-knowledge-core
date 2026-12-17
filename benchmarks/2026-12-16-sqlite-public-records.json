@@ -1,0 +1,32 @@
+{
+  "base_commit": "ef361e3367dbbb44164a6417e971f80c10db136c",
+  "platform": "Linux x86_64, Python 3.12.16, SQLite 3.55.0",
+  "scope": "Public taxonomy snapshots, not semantic quality or device acceptance",
+  "inputs": {
+    "capec": {
+      "version": "3.9",
+      "sha256": "c56527f3d64b7164fcdae73c1a7545ee6e83b1150546c07a93339b1543a3041d"
+    },
+    "attack": {
+      "version": "enterprise-19.1",
+      "sha256": "bdf1ce86a4e604214c5076d37ae4dcb322678afc528df8492e6fdc1b554f5da3"
+    },
+    "bundled_snapshot_hashes_match_catalog_acceptance": true
+  },
+  "rows": {
+    "attack": 858,
+    "capec": 615,
+    "cwe": 984,
+    "owasp": 666
+  },
+  "exact_lookup_equal": 3123,
+  "lexical_queries": 3123,
+  "all_returned_lexical_records_equal_exact_lookup": true,
+  "exact_identifier_in_lexical_top_5": 3115,
+  "lexical_top_5_miss_reason": "Eight ATT&CK parents ranked below their sub-techniques in token-based BM25.",
+  "neighbor_limit_per_record": 20,
+  "neighbor_assertions_sampled": 9242,
+  "scoped_manifests_equal": 4,
+  "overview_nodes": 120,
+  "overview_assertions": 207
+}

@@ -327,3 +327,13 @@ wheel outside the checkout, with environment-provided dependencies; pip check
 passed. The new fixture covers identity, scope and source mismatches across the
 read paths, including the service response. The physical Explorer WebGPU gate
 remains separate.
+
+The subsequent [four-source audit](benchmarks/2026-12-16-sqlite-public-records.json)
+used the same hash-pinned assemblies and queried all 3,123 imported records.
+Every exact lookup matched its SQLite corpus record; each returned FTS result
+matched its exact lookup, four scoped manifests matched recomputed hashes, and
+neighbor queries exercised 9,242 returned assertions. Token-based FTS ranked
+the exact identifier in the top five for 3,115 of 3,123 identifier queries.
+The other eight were ATT&CK parents ranked below sub-techniques. Use exact
+lookup when identity, not relevance, is the contract. No ranking defaults,
+embedding behavior or physical WebGPU acceptance changed.
