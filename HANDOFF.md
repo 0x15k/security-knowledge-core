@@ -382,3 +382,31 @@ are read-only, profile import is explicit, REST is loopback-only with Host and
 Origin validation and response limits, there is no telemetry or implicit
 network access, and semantic/hybrid modes remain opt-in. Full evidence is in
 [the Mac Explorer acceptance record](benchmarks/2026-12-16-explorer-macos-arm64.json).
+
+### Opt-in knowledge sync (dev, after v0.2.0)
+
+Baseline: v0.2.0 at `a8157dc9cf41d3f5c1fe25f2f678956054ee4158`. This adds
+`security-knowledge sync run|status|rollback|schedule`. It also adds guarded
+official refreshers for CAPEC (`capec_latest.zip`) and ATT&CK (MITRE's
+`index.json`, pinned collection ids) to the existing `refresh once` registry,
+and builds immutable generations under `ROOT/generations`, with atomic
+`current`/`previous` links. Every generation is a new SQLite/FTS5 database.
+Counts, corpus manifests, digests, integrity, FTS and lookups are verified
+before activation, and again through the live link. Fallback is per source,
+there is a 10% shrink guard, and a rollback holds back the rolled-back
+content. CVE, OSV, NVD and EPSS are reported as unsupported, because Core has
+no compatible offline snapshot provider for them. OWASP comes from the bundled
+snapshot. No models, no telemetry, no daemon. The design and steps are in
+[docs/knowledge-sync.md](docs/knowledge-sync.md).
+
+Cloud validation on Linux with Python 3.13:
+
+- Source tree: 181 tests passed.
+- Installed wheel in a fresh venv with `[mcp]`, tests copied outside the checkout: `pip check` clean, 181 tests, 4 skipped (three need the source benchmark, one the deploy templates).
+- Live ATT&CK refresh from the official GitHub index and bundles: Enterprise 20.1 had 867 techniques, Mobile 20.1 had 190.
+- Live `sync run` from the installed console script: the proxy refused `cwe-api.mitre.org`, `capec.mitre.org` and `www.cisa.gov`. The run returned `partial`, activated a verified generation with ATT&CK 867, CWE 984 (bundled) and OWASP 666, and kept serving it. The second run was `ok` and unchanged, with no new generation. `status --verify` passed, the launchd plist parsed, and REST served `ATTACK-T1059-001` and lexical search from `ROOT/current/knowledge.db`.
+
+Pending on the Mac: the live CWE, CAPEC and KEV downloads, a full `ok` run
+with all five sources, and `plutil -lint` on the printed plist, following
+"macOS acceptance for a local agent" in the sync doc. `main` is not updated
+until that acceptance passes.

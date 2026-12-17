@@ -1,0 +1,3 @@
+# Daily opt-in knowledge sync. Generate the real line with:
+#   security-knowledge sync schedule cron --root /path/to/knowledge
+17 4 * * * __PYTHON__ -m security_knowledge_core.sync run --root /__ROOT__ >> /__ROOT__/state/cron.log 2>&1

@@ -83,3 +83,21 @@ the graph and observation databases remain read-only. The v0.2.0 Mac acceptance
 verified a physical Apple Metal adapter in Chrome and separately exercised WebGL
 2 and Canvas. Safari acceptance remains unclaimed when browser automation is
 unavailable.
+
+## Knowledge sync generations
+
+`sync.py` composes existing primitives rather than adding a service. It uses
+`refresh.run_refresh` (refresh once) to publish official snapshots under
+`ROOT/sources`, with the per-file `.previous` floors provided by
+`snapshot_io.publish_locked`. Then it builds an immutable generation directory:
+copied inputs, a new graph database written by `ingest.ingest` and a
+`knowledge-sync-generation/v1` manifest. The manifest records input digests,
+revisions, record counts, per-source corpus manifests and the database digest.
+Activation is a pair of atomic symlink replacements (`previous`, then
+`current`) after full verification. A second verification runs through the
+live path, and a failure restores the old target. Source isolation happens
+during input selection. Each source falls back independently to its last
+verified input, so one bad upstream never blocks or erases another. A rollback
+records the rejected fingerprint, so the next scheduled run does not
+reactivate the same content. Running readers resolve the database path when
+they start and keep their generation until restarted.

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .discover_cwe import refresh_latest
 from .kev import refresh_kev
+from .refresh_taxonomy import ATTACK_COLLECTIONS, refresh_attack, refresh_capec
 
 
 def cwe_refresh(root: Path):
@@ -15,7 +16,27 @@ def kev_refresh(root: Path):
     return refresh_kev(root / "kev.json")
 
 
-PROVIDERS = {"cwe": cwe_refresh, "kev": kev_refresh}
+def capec_refresh(root: Path):
+    return refresh_capec(root / "capec.zip")
+
+
+def attack_snapshot(root: Path, domain="enterprise"):
+    return root / f"attack-{domain}.json"
+
+
+def attack_refresh(root: Path, domain="enterprise"):
+    return refresh_attack(attack_snapshot(root, domain), domain)
+
+
+def providers(attack_domain="enterprise"):
+    """Registered official snapshot providers; ATT&CK is one selected domain."""
+    if attack_domain not in ATTACK_COLLECTIONS:
+        raise ValueError("unknown ATT&CK domain")
+    return {"attack": lambda root: attack_refresh(root, attack_domain), "capec": capec_refresh,
+            "cwe": cwe_refresh, "kev": kev_refresh}
+
+
+PROVIDERS = providers()
 
 
 def run_refresh(root: Path, sources=None, *, providers=None):
@@ -48,8 +69,9 @@ def main(argv=None):
                         help="Directory for operator-managed public snapshots")
     parser.add_argument("--source", choices=sorted(PROVIDERS), action="append",
                         help="Repeat to select sources; defaults to all registered sources")
+    parser.add_argument("--attack-domain", choices=sorted(ATTACK_COLLECTIONS), default="enterprise")
     args = parser.parse_args(argv)
-    result = run_refresh(args.root, args.source)
+    result = run_refresh(args.root, args.source, providers=providers(args.attack_domain))
     print(json.dumps(result, sort_keys=True, ensure_ascii=False))
     return 0 if result["status"] == "ok" else 2
 

@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from pydantic import TypeAdapter
 from .contracts import ReferenceQuery, ReferenceResult
@@ -9,6 +10,11 @@ from .registry import ReferenceConfig, build_registry
 
 
 def main(argv=None):
+    arguments = sys.argv[1:] if argv is None else list(argv)
+    if arguments[:1] == ["sync"]:
+        # Opt-in knowledge sync; a reference identifier can never be "sync".
+        from .sync import main as sync_main
+        return sync_main(arguments[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("identifier", nargs="?")
     parser.add_argument("--snapshot", type=Path, help="CWE snapshot (existing option)")
@@ -17,7 +23,7 @@ def main(argv=None):
     parser.add_argument("--attack-bundle", type=Path)
     parser.add_argument("--attack-revision")
     parser.add_argument("--schema", action="store_true")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
     if args.schema:
         if args.identifier:
             parser.error("--schema does not take an identifier")

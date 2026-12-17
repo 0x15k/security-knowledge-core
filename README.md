@@ -66,7 +66,7 @@ python -m security_knowledge_core.refresh --root /path/to/snapshots --source cwe
 security-knowledge CWE-79 --snapshot /path/to/snapshots/cwe.json
 ```
 
-The runner uses an explicit provider registry (currently CWE and KEV), orders and deduplicates source selections, and emits a `knowledge-refresh-run/v1` JSON report. Exit 0 means every selected source succeeded or was unchanged; exit 2 indicates a partial or complete failure. Failures are isolated by provider. The report identifies exception classes without including private paths or response bodies. It does not replace the provider's publication and version guards.
+The runner uses an explicit provider registry (CWE, KEV, CAPEC and one ATT&CK domain, selected with `--attack-domain`), orders and deduplicates source selections, and emits a `knowledge-refresh-run/v1` JSON report. Exit 0 means every selected source succeeded or was unchanged; exit 2 indicates a partial or complete failure. Failures are isolated by provider. The report identifies exception classes without including private paths or response bodies. It does not replace the provider's publication and version guards.
 
 Example cron entry (replace paths with your installed environment and private snapshot directory):
 
@@ -75,6 +75,38 @@ Example cron entry (replace paths with your installed environment and private sn
 ```
 
 Use an external scheduler and configure log rotation, failure monitoring and execution deadlines at deployment. No job is installed automatically. Only local POSIX publication has been tested; live upstream access, deployment and scheduler behavior remain pending. Future sources should implement the same refresh-result envelope and retain source-specific validation, not introduce separate schedulers.
+
+## Opt-in knowledge sync
+
+```sh
+security-knowledge sync run --root /path/to/knowledge
+security-knowledge sync status --root /path/to/knowledge --verify
+security-knowledge sync rollback --root /path/to/knowledge
+security-knowledge sync schedule launchd --root /path/to/knowledge   # prints a plist; installs nothing
+security-knowledge sync schedule cron --root /path/to/knowledge      # prints a crontab line
+```
+
+`sync run` is one finite run for an external scheduler, not a daemon. It calls the
+shared refresh runner above for the official CWE, KEV, CAPEC and ATT&CK snapshots,
+then selects one validated input per source. A fresh snapshot is used only if it
+passes schema, identity, version-floor and shrink checks (more than 10% fewer
+records is refused unless `--allow-shrink`). Otherwise the source keeps its last
+verified input. The selected inputs are ingested into a brand-new SQLite/FTS5
+database in a staging directory. Per-source counts, corpus manifests, SHA-256
+digests, `PRAGMA integrity_check`, the FTS index and a lookup per source are
+verified before `current` is switched atomically. `previous` keeps the
+rollback generation.
+
+Readers use `ROOT/current/knowledge.db` (and `ROOT/current/inputs/kev.json` for
+KEV). Each source reports `updated`, `unchanged` or `failed`, or `unavailable`
+when it has never been obtained. A failure in one source never removes the
+valid data of another. OWASP MAS comes from the snapshot bundled with the
+installed wheel, because there is no official upstream builder for it yet. CVE,
+OSV, NVD and EPSS are listed as unsupported: Core only has online
+per-identifier clients for them, not a compatible offline snapshot provider.
+The sync never downloads models, never infers vulnerabilities by similarity
+and sends no telemetry. The design, file layout and macOS acceptance steps are
+in [docs/knowledge-sync.md](docs/knowledge-sync.md).
 
 ## OSV advisory queries (explicit online opt-in)
 
