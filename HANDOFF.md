@@ -405,7 +405,7 @@ the resolved parent directory; post-activation restore, rollback and pruning
 pass on the Mac. CVE, OSV, NVD and EPSS remain explicitly unsupported for
 offline bulk sync until dedicated snapshot providers exist.
 
-### Opt-in knowledge sync (dev, after v0.2.0)
+### Opt-in knowledge sync (after v0.2.0)
 
 Baseline: v0.2.0 at `a8157dc9cf41d3f5c1fe25f2f678956054ee4158`. This adds
 `security-knowledge sync run|status|rollback|schedule`. It also adds guarded
