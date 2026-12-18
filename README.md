@@ -340,11 +340,17 @@ Explorer.
 ### Explorer catalog navigation
 
 The overview samples reference families round-robin, prioritizing connected
-references within each family. The sidebar shows visible/total counts from
+references within each family. The sidebar shows shown/indexed counts from
 the same SQLite snapshot. Select a family to browse it, or open any reference
 and choose a neighborhood depth (1–6). The graph endpoint also accepts depth 0
 for a single reference. The minimap lets you recenter a zoomed or panned view;
 Fit graph returns all visible nodes to the viewport.
+
+Since v0.6.1, each family counter spells out references shown in the current
+bounded graph and references indexed in the current local snapshot. For example,
+`14 shown · 867 indexed` does not mean 853 records are missing. The indexed
+number is not a claim that every upstream object is imported. Search and family
+navigation can access references outside the overview sample.
 
 Show all restores hidden families; from a focused family or reference it returns
 to the full overview. When every family is hidden, the graph offers a visible

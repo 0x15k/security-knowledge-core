@@ -53,7 +53,8 @@ function renderSources(){
   check.addEventListener("change",()=>{if(check.checked)hidden.delete(name);else hidden.add(name);renderItems();renderCounts();refreshScene();});
   const sw=element("i",null,"swatch");sw.style.backgroundColor=groupColors.get(name);
   const button=element("button",null,"family-button");button.append(sw,element("span",name));button.onclick=()=>loadGraph(null,name);if(graph.schema_version==="knowledge-explorer-advisory/v1"&&(name==="CVE"||name==="OSV"))button.disabled=true;
-  row.append(check,button,element("span",(groups.get(name)||0)+"/"+total,"family-count"));box.append(row);
+  const count=element("span",null,"family-count");count.append(element("strong",(groups.get(name)||0)+" shown"),element("small",total+" indexed"));
+  row.append(check,button,count);box.append(row);
  }
 }
 function renderItems(){
@@ -78,7 +79,7 @@ function renderCounts(){const shown=new Set(visible().map(n=>n.id));const count=
   const total=groups.reduce((sum,n)=>sum+n.count,0),internal=groups.reduce((sum,n)=>sum+n.internal,0);
   const cross=graph.catalog_summary.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).reduce((sum,e)=>sum+e.count,0);
   $("counts").textContent=total.toLocaleString("en-US")+" references · "+(internal+cross).toLocaleString("en-US")+" assertions · catalog summary";
- }else $("counts").textContent=shown.size+" nodes · "+count+" documented assertions"+(graph.truncated?" · bounded view":"");
+ }else $("counts").textContent=shown.size+" nodes shown · "+count+" documented assertions"+(graph.truncated?" · sampled view":"");
  $("export").textContent=clustered&&graph.catalog_summary?"Export sample JSON":"Export JSON";}
 function reset(){yaw=-.3;pitch=.18;zoom=1;panX=0;panY=0;dirty=true;}
 async function loadGraph(center=null,familyFilter=null){

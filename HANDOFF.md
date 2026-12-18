@@ -500,3 +500,19 @@ family-to-overview recovery, relation provenance, a CAPEC-1 → CWE-285 trail,
 and WebGPU → WebGL 2 → Canvas → WebGPU with zero page errors. The example trail
 used the current public catalog, not a synthetic fixture. The browser result
 is functional evidence, not a new FPS benchmark.
+
+### Family counter clarification (v0.6.1)
+
+The overview samples up to 80 references by default. A counter such as
+`ATTACK 14 shown / 867 indexed` means 14 ATT&CK references are in that graph
+sample and 867 are indexed from the current imported snapshot. It is not an
+ingestion gap of 853 records, nor a claim of complete upstream coverage.
+ATTACK-T1059, absent from the initial sample, was retrieved successfully by
+exact reference lookup. The sidebar labels and help text now make this
+distinction explicit.
+
+On macOS ARM64, Python 3.13.13 and SQLite 3.54.1 with FTS5, the source and
+installed-wheel suites each passed 184 Python tests; four JavaScript tests
+passed and `pip check` was clean. Chrome 159 loaded the installed wheel,
+displayed the clarified counters and completed the existing Explorer smoke
+path on WebGPU with zero page errors.

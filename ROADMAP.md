@@ -115,3 +115,6 @@ recovers an empty graph and returns focused views to the overview. The inspector
 explains documented assertions and provenance, and an optional Evidence trail
 walks through a real link in the bounded graph. Auto keeps WebGPU as the preferred
 backend while retaining WebGL 2 and Canvas for compatibility.
+
+Version 0.6.1 clarifies family counters as references shown in the current
+bounded graph versus references indexed in the local source snapshot.
