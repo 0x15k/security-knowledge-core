@@ -40,6 +40,41 @@ An unqueried or unavailable advisory source is not evidence of absence.
 | CISA KEV | [CISA KEV feed](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Versioned local feed | Membership is a sourced observation, not inferred exploitation |
 | EPSS | [FIRST EPSS data](https://www.first.org/epss/data) | Dated probability query; bulk sync pending | Score date and model provenance retained |
 
+## How to establish provenance before making a claim
+
+1. Name the exact record ID, publisher, release/commit or score date, and
+   canonical record URL. For OWASP, inspect the node in
+   `security_knowledge_core/data/owasp_mas.json` and its repository entry in
+   `meta.sources`; the archive SHA-256 refers to the downloaded archive bytes.
+2. For a graph relationship, cite its direction, relation type, declaring
+   record (`asserted_by` in GraphStore), and that record's source revision.
+   Navigation exposes incoming links too; their presence on a target node
+   does not mean the target publisher independently asserted them.
+3. State whether a count is **shown in the bounded Explorer view**,
+   **indexed in the local snapshot**, or **published upstream**. None of
+   these counts can be substituted for another. An old local snapshot must
+   be labeled by its actual revision.
+4. For CVE/advisory context, state which sources were queried successfully.
+   Preserve `source_unavailable`, `not_requested`, `not_in_snapshot` and
+   source-specific empty results as different states. Do not turn an OSV
+   alias or a semantic hit into a vulnerability finding.
+
+To refresh the implemented local bulk sources, install the optional sync
+dependencies, run a one-shot sync, then verify the active generation:
+
+```sh
+python3 -m pip install 'security-knowledge-core[sync]'
+security-knowledge sync run --root "$ROOT"
+security-knowledge sync status --root "$ROOT" --verify
+```
+
+`ROOT` is an operator-selected data directory. Scheduling is a separate,
+explicit choice; see [knowledge sync](docs/knowledge-sync.md). A sync result
+reports each source as updated, unchanged, failed or unavailable and lists
+unsupported bulk families. Check those statuses and the active generation's
+source revisions before describing the knowledge as current. The optional
+Explorer is read-only and never initiates a refresh.
+
 ## Release gate
 
 The published v0.6.0 wheel and the v0.6.1 commit contain an OWASP projection
