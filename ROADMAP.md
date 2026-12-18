@@ -131,7 +131,31 @@ check confirmed the source and revision on MASWE-0069. See
 [SOURCE_POLICY.md](SOURCE_POLICY.md) and the
 [macOS acceptance record](benchmarks/2026-12-17-official-owasp-provenance.json).
 
-Bulk CVE, OSV, NVD and EPSS importers remain open. Official feeds exist, but
-the present native query/observation adapters are not bulk sync. Each family
-needs its own bounded parser, incremental policy, attribution and regression
-evidence before the sync CLI can report it as refreshed.
+### Pending native bulk sources
+
+These four families have native lookup or observation contracts, but **none is
+currently refreshed by `security-knowledge sync`**. The work below must not
+flatten them into the public reference graph or interpret an unqueried source
+as a negative result. Implement each as an independent, bounded provider and
+activate only a fully verified generation.
+
+| Family | Publisher input and update path | Required implementation and acceptance |
+| --- | --- | --- |
+| CVE | [CVE Program cvelistV5](https://github.com/CVEProject/cvelistV5): pinned baseline archive or repository commit, followed by documented deltas | Stream and validate CVE JSON 5 records, canonical path and ID, state and CNA container. Track baseline and delta position; detect gaps and rebuild from a new baseline. Preserve CVE Program and ADP assertions separately. Test changed, rejected, malformed and missing records; an incomplete mirror must never answer `not_in_snapshot` as authoritative absence. |
+| OSV | [OSV per-ecosystem dumps and `modified_id.csv`](https://google.github.io/osv.dev/data/) | Stage one selected ecosystem or bounded set, validate each OSV record, ecosystem, aliases and withdrawn state, and apply changes/deletions without stale advisories. Track the source ecosystem and its license; OSV aggregates publishers with different licenses. Test full import, incremental replay, alias collisions, withdrawal and rollback. |
+| NVD | [NVD JSON 2.0 year feeds, modified feed and `.meta`](https://nvd.nist.gov/vuln/data-feeds) | Verify `.meta` size and SHA-256 against decompressed bytes. Import the year baseline, then apply the modified feed within its published window; detect missed windows and require a baseline rebuild. Keep NVD CVSS/CPE analysis as attributed observations, separate from CNA CVE claims. Test changed, rejected and absent entries, feed integrity, replay and rollback. |
+| EPSS | [FIRST daily complete CSV](https://www.first.org/epss/data) | Download the daily bulk file, parse the model/date comment and all bounded rows, validate CVE IDs, probability and percentile, then atomically replace that day's score set. Retain score date and model version; distinguish an unscored CVE from unavailable or stale data. Test duplicate IDs, truncated CSV, bad scores, date changes and rollback. The lookup API is not the bulk source. |
+
+For each provider, the exit gate is a clean wheel installed outside the
+checkout; source and installed-wheel tests; a successful first official-feed
+import; an unchanged or incremental second run; a failed-update rollback; a
+verified manifest with publisher URL, revision/date, source digest and count;
+and a native lookup that exposes the same attribution. Measure memory, disk
+and import time on the Mac with real feeds before selecting default size
+budgets. Until then, the sync report must continue to say `unsupported`.
+
+After these four, expand the publisher inventory beyond mobile only by
+evaluating primary sources for web, API, infrastructure and cloud testing.
+Each candidate needs a source owner, license, stable identity, versioning and
+explicit relationship semantics before adding it to the Core. No future
+catalog is claimed as implemented by this roadmap item.

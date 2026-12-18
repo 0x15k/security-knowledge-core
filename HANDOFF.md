@@ -548,3 +548,8 @@ and one properly attributed control link with zero page errors. See the
 [real browser screenshot](docs/images/owasp-official-explorer-macos.png).
 This is dev candidate evidence, not a claim that CVE, OSV, NVD or EPSS bulk
 sync is complete, or that the historical release was corrected in place.
+The next provider work is specified source by source, with feed selection,
+incremental rules, failure cases and acceptance gates, in
+[ROADMAP.md](ROADMAP.md#pending-native-bulk-sources). Keep the native contracts
+separate and keep reporting those four bulk sources as `unsupported` until
+their own official-feed tests pass.

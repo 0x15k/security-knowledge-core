@@ -108,3 +108,10 @@ Bulk synchronization for a family is claimed only after its official feed,
 incremental update rules, size bounds, and source-specific verification are
 implemented and tested. A successful taxonomy sync does not imply that every
 advisory family was refreshed.
+
+The per-family implementation work and acceptance tests for CVE, OSV, NVD
+and EPSS are listed in [ROADMAP.md](ROADMAP.md#pending-native-bulk-sources).
+Their publisher feeds have different update and licensing rules; they are
+not one generic JSON download task. New knowledge families outside the
+current inventory must pass the same publisher, license, identity, revision
+and relationship review before being described as supported.
