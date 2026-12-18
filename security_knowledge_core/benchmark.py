@@ -37,9 +37,9 @@ JUDGMENTS = (
     Judgment("protected data disclosed to someone without permission", "cwe", ("CWE-200",)),
     Judgment("allocation of resources without limits", "cwe", ("CWE-770", "CWE-400")),
     Judgment("missing permission check before an operation", "cwe", ("CWE-862",)),
-    Judgment("unsafe application exported activities", "owasp", ("MASWE-0119",)),
+    Judgment("authentication on app components", "owasp", ("MASWE-0018",)),
     Judgment("CWE-79", "cwe", ("CWE-79",)),
-    Judgment("MASWE-0119", "owasp", ("MASWE-0119",)),
+    Judgment("MASWE-0018", "owasp", ("MASWE-0018",)),
 )
 
 

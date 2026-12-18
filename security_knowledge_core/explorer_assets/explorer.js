@@ -106,14 +106,15 @@ const relationGuide={
  related_weakness:"The source lists this weakness alongside the attack pattern. It does not establish that a product is affected.",
  taxonomy_mapping:"The source maps one catalog entry to another taxonomy. This is classification, not evidence of an incident.",
  maps_to_cwe:"The source maps this reference to a CWE weakness category. It does not identify a vulnerable product.",
- maps_to_control:"The source associates a weakness with a security control. It is not proof that a product satisfies the control.",
+ maps_to_control:"The source directly associates this weakness or test with a security control. It is not proof that a product satisfies the control.",
  evaluates:"The source connects a test and a weakness it evaluates. A test reference is not a test result.",
  has_test:"The source lists a test for this reference. No test execution is implied.",
  mitigated_by:"The source points to mitigation guidance. It does not establish that a mitigation was applied.",
  mitigates:"The source links guidance to a weakness it addresses. It does not establish effectiveness in a specific product.",
  covered_by:"The source connects this reference to coverage guidance. Coverage is not a measured result.",
  demonstrates:"The source connects a demonstration to this reference. It is not evidence of a real incident.",
- has_demo:"The source lists a demonstration for this reference. It is not evidence of a real incident."
+ has_demo:"The source lists a demonstration for this reference. It is not evidence of a real incident.",
+ references_best_practice:"The source test names this best-practice document. It does not establish that a product follows it."
 };
 function relationshipRow(e,id){
  const other=e.from===id?e.to:e.from,row=element("div",null,"rel"),head=element("div",null,"rel-head"),button=element("button",other);

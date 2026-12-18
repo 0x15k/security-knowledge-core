@@ -516,3 +516,35 @@ installed-wheel suites each passed 184 Python tests; four JavaScript tests
 passed and `pip check` was clean. Chrome 159 loaded the installed wheel,
 displayed the clarified counters and completed the existing Explorer smoke
 path on WebGPU with zero page errors.
+
+### Official-source provenance correction (v0.7.0 candidate)
+
+The v0.6.0 wheel and untagged v0.6.1 commit contain an OWASP graph exported
+from MASVS-Tool with pre-v1 MASWE IDs. They are historical for OWASP data:
+`MASWE-0069` changed meaning at the official MASWE v1 release. The tracked
+[SOURCE_POLICY.md](SOURCE_POLICY.md) now governs all knowledge families and
+forbids downstream product exports as upstream data. It distinguishes current
+bulk sync support from native advisory query/observation contracts.
+
+The candidate v0.7.0 OWASP bundle is produced from the official MASVS v2.1.0
+commit `8e133d09f4140518ed04cc254b18be9ff4990ffc`, MASWE v1.0.0 commit
+`308b82b4bbe29166934fb5a621b40471cfea61db`, and MASTG commit
+`da1333837c23fa3b3d334d5d18b446426c53f754`. It contains 630 references
+and 905 explicit directional edges. Archive SHA-256, license, record URL,
+source revision and generation time are in the snapshot. The opt-in `[sync]`
+extra installs PyYAML for local parsing; lookup never downloads sources. Live
+OWASP sync updated a verified generation and a second run skipped unchanged
+archives. An Explorer check exposed a duplicate, falsely attributed graph
+edge; ingestion now publishes only the declaring source endpoint. MASWE-0069
+has one `maps_to_control` assertion to MASVS-PRIVACY-2, attributed to
+OWASP/maswe.
+
+On Apple M4 Pro arm64, macOS 27.3, Python 3.13.13 and SQLite 3.54.1/FTS5,
+the source and clean installed wheel each passed **187 Python tests** with
+zero skips or failures; four JavaScript tests and `pip check` passed. Chrome
+159 used an Apple `metal-3` WebGPU adapter, showed the stable MASWE-0069 title
+and one properly attributed control link with zero page errors. See the
+[acceptance record](benchmarks/2026-12-17-official-owasp-provenance.json) and
+[real browser screenshot](docs/images/owasp-official-explorer-macos.png).
+This is dev candidate evidence, not a claim that CVE, OSV, NVD or EPSS bulk
+sync is complete, or that the historical release was corrected in place.

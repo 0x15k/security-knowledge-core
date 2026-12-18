@@ -118,3 +118,20 @@ backend while retaining WebGL 2 and Canvas for compatibility.
 
 Version 0.6.1 clarifies family counters as references shown in the current
 bounded graph versus references indexed in the local source snapshot.
+
+## Official publisher provenance (v0.7.0 candidate)
+
+The OWASP MAS snapshot is now built directly from pinned MASVS, stable MASWE
+v1 and MASTG publisher archives. Live sync discovers new official revisions,
+downloads one archive per changed source, validates identity and explicit
+links, and keeps the previous verified generation on failure. The bundled
+candidate has 630 references and 905 source edges. Graph ingestion preserves
+one directional assertion per publisher link; an installed Explorer browser
+check confirmed the source and revision on MASWE-0069. See
+[SOURCE_POLICY.md](SOURCE_POLICY.md) and the
+[macOS acceptance record](benchmarks/2026-12-17-official-owasp-provenance.json).
+
+Bulk CVE, OSV, NVD and EPSS importers remain open. Official feeds exist, but
+the present native query/observation adapters are not bulk sync. Each family
+needs its own bounded parser, incremental policy, attribution and regression
+evidence before the sync CLI can report it as refreshed.

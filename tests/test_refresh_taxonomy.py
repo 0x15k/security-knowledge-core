@@ -118,7 +118,7 @@ class DownloadTests(unittest.TestCase):
 
 class RegistryTests(unittest.TestCase):
     def test_refresh_once_registers_official_taxonomy_providers(self):
-        self.assertEqual(sorted(PROVIDERS), ["attack", "capec", "cwe", "kev"])
+        self.assertEqual(sorted(PROVIDERS), ["attack", "capec", "cwe", "kev", "owasp"])
         with self.assertRaises(ValueError):
             providers("unknown")
 

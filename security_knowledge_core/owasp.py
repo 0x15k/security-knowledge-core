@@ -10,7 +10,7 @@ MAX_BYTES = 8 * 1024 * 1024
 KINDS = {"masvs_control": "masvs", "maswe": "maswe", "test": "mastg", "best": "mastg", "demo": "mastg"}
 PATTERNS = {"masvs_control": r"MASVS-[A-Z]+-[0-9]+", "maswe": r"MASWE-[0-9]+",
             "test": r"MASTG-TEST-[0-9]+", "best": r"MASTG-BEST-[0-9]+", "demo": r"MASTG-DEMO-[0-9]+"}
-RELATIONS = {"maps_to_control", "evaluates", "has_test", "mitigated_by", "mitigates", "covered_by", "demonstrates", "has_demo"}
+RELATIONS = {"maps_to_control", "evaluates", "has_test", "mitigated_by", "mitigates", "covered_by", "demonstrates", "has_demo", "references_best_practice"}
 
 
 def load_records(path=None):
@@ -20,9 +20,12 @@ def load_records(path=None):
     if len(raw) > MAX_BYTES:
         raise ValueError("OWASP projection exceeds size limit")
     graph = json.loads(raw)
-    if graph.get("schema") != "owasp-mas-public/v1":
+    if graph.get("schema") not in {"owasp-mas-public/v1", "owasp-mas-public/v2"}:
         raise ValueError("invalid OWASP projection schema")
+    official = graph["schema"] == "owasp-mas-public/v2"
     meta, nodes = graph["meta"], graph["nodes"]
+    if official and ("source_graph" in meta or set(meta["sources"]) != {"masvs", "maswe", "mastg"}):
+        raise ValueError("official OWASP snapshot has downstream provenance")
     records, adjacency = {}, {}
     for identifier, node in nodes.items():
         kind = node["kind"]
@@ -32,14 +35,20 @@ def load_records(path=None):
         upstream = meta["sources"][standard]
         if upstream["repo"] != "https://github.com/OWASP/" + standard or not upstream["ref"]:
             raise ValueError("invalid OWASP provenance")
+        if official and (not re.fullmatch(r"[0-9a-f]{40}", upstream["ref"])
+                         or not re.fullmatch(r"[0-9a-f]{64}", upstream["archive_sha256"])
+                         or not node.get("url", "").startswith(upstream["repo"] + "/blob/" + upstream["ref"] + "/")):
+            raise ValueError("invalid official OWASP source revision")
         cwes = tuple(sorted({f"CWE-{number}" for number in node.get("cwe", [])
                              if re.fullmatch(r"[1-9][0-9]*", str(number))}))
         records[identifier] = KnowledgeRecord(identifier=identifier, kind=kind, scope="public_reference",
             title=node.get("title"), category=node.get("category"), platform=node.get("platform"),
             platforms=node.get("platforms", ()), statement=node.get("statement"), uri=node.get("url"),
             weakness=node.get("weakness"), lifecycle_status=node.get("status"), cwe_ids=cwes,
-            source=KnowledgeSource(name=node["source"], uri=upstream["repo"], revision=upstream["ref"],
-                                   snapshot_at=meta["generated_at"]))
+            source=KnowledgeSource(name=node["source"], uri=upstream["repo"],
+                                   revision=(upstream.get("version") or "commit") + "@" + upstream["ref"][:12] if official else upstream["ref"],
+                                   snapshot_at=meta["generated_at"],
+                                   archive_sha256=upstream["archive_sha256"] if official else None))
         adjacency[identifier] = set()
     if not records:
         raise ValueError("empty OWASP projection")

@@ -82,8 +82,8 @@ class SyncTests(unittest.TestCase):
         self.assertEqual([item["source_id"] for item in report["unsupported"]], ["cve", "epss", "nvd", "osv"])
         manifest = sync.verify_generation(self.root / "current")
         self.assertEqual({key: value["records"] for key, value in manifest["sources"].items()},
-                         {"attack": 10, "capec": 3, "cwe": 985, "kev": 2, "owasp": 666})
-        self.assertEqual(manifest["corpus"]["records"], 10 + 3 + 985 + 666)
+                         {"attack": 10, "capec": 3, "cwe": 985, "kev": 2, "owasp": 630})
+        self.assertEqual(manifest["corpus"]["records"], 10 + 3 + 985 + 630)
         self.assertEqual(manifest["sources"]["capec"]["origin"], "synced")
         self.assertEqual(manifest["sources"]["owasp"]["origin"], "bundled")
         database = self.root / "current" / "knowledge.db"

@@ -1,0 +1,66 @@
+{
+  "schema": "knowledge-acceptance/v1",
+  "status": "dev_candidate",
+  "base_sha": "3ec357d34d2e0c6d8d7975d70f639ffedda3cc9c",
+  "host": {
+    "machine": "Apple M4 Pro",
+    "architecture": "arm64",
+    "os": "macOS 27.3",
+    "python": "3.13.13",
+    "sqlite": "3.54.1",
+    "fts5": "create, insert and query passed"
+  },
+  "official_owasp": {
+    "masvs": "v2.1.0@8e133d09f4140518ed04cc254b18be9ff4990ffc",
+    "maswe": "v1.0.0@308b82b4bbe29166934fb5a621b40471cfea61db",
+    "mastg": "da1333837c23fa3b3d334d5d18b446426c53f754",
+    "nodes": 630,
+    "edges": 905,
+    "archive_sha256_in": "security_knowledge_core/data/owasp_mas.json",
+    "source_links_in": "security_knowledge_core/data/owasp_mas.json"
+  },
+  "wheel": {
+    "file": "security_knowledge_core-0.7.0-py3-none-any.whl",
+    "sha256": "0e6501d04adf5c3f626683f6e3372720ce75955d74089b917a7d81729ac9635e",
+    "extras": ["mcp", "sync"],
+    "pip_check": "passed"
+  },
+  "tests": {
+    "source_python": {"passed": 187, "skipped": 0, "failed": 0},
+    "installed_wheel_python_outside_checkout": {"passed": 187, "skipped": 0, "failed": 0},
+    "javascript": {"passed": 4, "skipped": 0, "failed": 0}
+  },
+  "live_sync": {
+    "first_run": "ok; official OWASP updated; verified generation activated",
+    "second_run": "ok; OWASP unchanged; no generation activated",
+    "maswe_0069_edges": [["MASWE-0069", "MASVS-PRIVACY-2", "MASWE-0069", "OWASP/maswe"]],
+    "other_sources_in_isolated_root": "CWE used bundled fallback; ATT&CK, CAPEC and KEV were not requested in this isolated run"
+  },
+  "browser": {
+    "browser": "Google Chrome 159",
+    "mode": "headless on physical Mac",
+    "renderer": "WebGPU",
+    "adapter_vendor": "apple",
+    "adapter_architecture": "metal-3",
+    "page_errors": 0,
+    "verified_reference": "MASWE-0069 Usage of Non-Privacy-Preserving Functionality",
+    "visible_control_assertions": 1,
+    "screenshot": "docs/images/owasp-official-explorer-macos.png"
+  },
+  "commands": [
+    "python3 -m pip wheel . --no-deps --wheel-dir /tmp/skc-official-wheel",
+    "python3 -m venv /tmp/skc-official-final-venv",
+    "/tmp/skc-official-final-venv/bin/python -m pip install '/tmp/skc-official-wheel/security_knowledge_core-0.7.0-py3-none-any.whl[mcp,sync]'",
+    "/tmp/skc-official-final-venv/bin/python -m pip check",
+    "python -m unittest discover -s tests -q",
+    "node --test tests/test_explorer_view.cjs",
+    "env -u PYTHONPATH /tmp/skc-official-final-venv/bin/python -m unittest discover -s tests -q (from /tmp/skc-official-wheel-tests with copied tests, benchmarks and deploy)",
+    "/tmp/skc-official-final-venv/bin/security-knowledge sync run --root /tmp/skc-owasp-final --source owasp (twice)",
+    "/tmp/skc-official-final-venv/bin/security-knowledge-explorer --sync-root /tmp/skc-owasp-final --port 8876"
+  ],
+  "limits": [
+    "CVE, OSV, NVD and EPSS have native contracts but no official bulk sync importer",
+    "The browser check validates the OWASP provenance path, not graphics performance or Safari",
+    "The v0.6.0 release and v0.6.1 commit retain historical pre-v1 MASWE data"
+  ]
+}

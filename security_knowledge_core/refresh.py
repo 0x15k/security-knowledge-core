@@ -6,6 +6,7 @@ from pathlib import Path
 from .discover_cwe import refresh_latest
 from .kev import refresh_kev
 from .refresh_taxonomy import ATTACK_COLLECTIONS, refresh_attack, refresh_capec
+from .refresh_owasp import refresh_owasp
 
 
 def cwe_refresh(root: Path):
@@ -28,12 +29,16 @@ def attack_refresh(root: Path, domain="enterprise"):
     return refresh_attack(attack_snapshot(root, domain), domain)
 
 
+def owasp_refresh(root: Path):
+    return refresh_owasp(root / "owasp.json")
+
+
 def providers(attack_domain="enterprise"):
     """Registered official snapshot providers; ATT&CK is one selected domain."""
     if attack_domain not in ATTACK_COLLECTIONS:
         raise ValueError("unknown ATT&CK domain")
     return {"attack": lambda root: attack_refresh(root, attack_domain), "capec": capec_refresh,
-            "cwe": cwe_refresh, "kev": kev_refresh}
+            "cwe": cwe_refresh, "kev": kev_refresh, "owasp": owasp_refresh}
 
 
 PROVIDERS = providers()

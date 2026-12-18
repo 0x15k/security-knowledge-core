@@ -48,13 +48,13 @@ from .sqlite_manifest import ALL_SOURCES, GRAPH_VERSION, read_manifest
 RUN_SCHEMA = "knowledge-sync-run/v1"
 GENERATION_SCHEMA = "knowledge-sync-generation/v1"
 GRAPH_SOURCES = ("attack", "capec", "cwe", "owasp")
-REMOTE_SOURCES = ("attack", "capec", "cwe", "kev")
+REMOTE_SOURCES = ("attack", "capec", "cwe", "kev", "owasp")
 SIDE_SOURCES = ("kev",)
 UNSUPPORTED = {
-    "cve": "no compatible offline snapshot provider; CVE lookups read an operator-provisioned cvelistV5 directory",
-    "osv": "online per-package/identifier API only; no compatible offline snapshot provider",
-    "nvd": "online per-identifier API only; no compatible offline snapshot provider",
-    "epss": "online per-identifier API only; no compatible offline snapshot provider",
+    "cve": "official cvelistV5 bulk cache exists; native bulk sync is not implemented; an operator-provisioned directory is supported",
+    "osv": "official OSV bulk and incremental dumps exist; native bulk sync is not implemented",
+    "nvd": "official NVD JSON 2.0 feeds exist; native bulk sync is not implemented",
+    "epss": "official FIRST daily CSV exists; native bulk sync is not implemented",
 }
 SHRINK_LIMIT = 0.10
 DEFAULT_KEEP = 3
@@ -126,6 +126,7 @@ class Layout:
 
     def snapshot(self, source_id):
         return {"cwe": self.sources / "cwe.json", "kev": self.sources / "kev.json",
+                "owasp": self.sources / "owasp.json",
                 "capec": self.sources / "capec.zip",
                 "attack": attack_snapshot(self.sources, self.attack_domain)}.get(source_id)
 
@@ -176,9 +177,13 @@ def _check(source_id, path, layout):
     if source_id == "owasp":
         records = load_records(path)
         with path.open("rb") as stream:
-            meta = json.loads(stream.read())["meta"]
+            snapshot = json.loads(stream.read())
+        if snapshot.get("schema") != "owasp-mas-public/v2":
+            raise ValueError("downstream OWASP projections are not sync sources")
+        meta = snapshot["meta"]
         revision = ",".join(f"{name}@{meta['sources'][name]['ref']}" for name in sorted(meta["sources"]))
-        return {"revision": revision, "snapshot_at": meta["generated_at"], "records": len(records), "floor": None}
+        return {"revision": revision, "snapshot_at": meta["generated_at"], "records": len(records),
+                "floor": version_key(meta["sources"]["maswe"]["version"][1:])}
     if source_id == "capec":
         _, provenance, count = validate_capec(path)
         return {"revision": provenance["revision"], "snapshot_at": provenance["snapshot_at"], "records": count,

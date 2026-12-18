@@ -15,8 +15,8 @@ that the sync builds on.
 | CAPEC | `https://capec.mitre.org/data/archive/capec_latest.zip` | New guarded refresher (`refresh_taxonomy.refresh_capec`) |
 | ATT&CK | `https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/index.json`, then the exact release URL it lists | New guarded refresher (`refresh_taxonomy.refresh_attack`); one domain per root (`enterprise` by default) |
 | CISA KEV | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | Existing refresher; copied into each generation as `inputs/kev.json` |
-| OWASP MAS | Snapshot bundled in the wheel | Ingested; changes only when a new wheel ships a new snapshot |
-| CVE, OSV, NVD, EPSS | — | Reported as `unsupported`. Core only has online per-identifier clients for these, not a compatible offline snapshot provider |
+| OWASP MAS | Official MASVS/MASWE releases and MASTG commit archives | Refreshed as one validated, revision-coherent projection; requires the `[sync]` extra |
+| CVE, OSV, NVD, EPSS | Official bulk feeds are listed in [source policy](../SOURCE_POLICY.md) | Reported as `unsupported` for bulk sync until their independent native importers are implemented; existing query/observation contracts remain available |
 
 Every download goes to one fixed HTTPS URL, rejects redirects and has a size
 limit. The only request header that identifies the client is
@@ -28,6 +28,7 @@ downloaded, and nothing is sent anywhere else.
 - **CAPEC:** a single bounded XML file inside the zip, with no DTD or entities. The root must be `Attack_Pattern_Catalog` in the `http://capec.mitre.org/capec-3` namespace with `Name="CAPEC"`, and `Version` must be numeric. Every attack pattern is parsed by the same loader the reader uses. The sync refuses an older version than the active or previous snapshot, and different XML under the same version. Byte-different zips with identical XML count as unchanged.
 - **ATT&CK:** the release is selected from MITRE's index for the pinned collection id of the chosen domain (`enterprise`, `mobile` or `ics`). Pre-release versions such as `11.2-beta` are skipped, and the release URL must be exactly the expected path. The bundle must contain exactly one `x-mitre-collection` object with the pinned id, STIX 2.1, and an `x_mitre_version` equal to the index version. Downgrades and changed bytes under the same version are refused.
 - **CWE and KEV:** existing validators, version floors and conflict checks.
+- **OWASP MAS:** discover stable MASVS and MASWE release tags and the MASTG website-source commit; pin each to a 40-character commit. Parse bounded official archives locally, validate IDs and all edge endpoints, reject a MASWE beta revision or an older release, and publish only a coherent projection. Identical revisions skip archive downloads. The snapshot records archive digests, exact source links, revisions and licensing. It does not import MASVS-Tool data.
 
 Each refresher validates the download in a temporary directory beside its
 destination before publishing it atomically. It keeps the previous valid file
@@ -108,6 +109,7 @@ virtual environment; a job generated from a temporary environment will stop
 working when that environment is removed.
 
 ```sh
+python3 -m pip install 'security-knowledge-core[sync]'
 security-knowledge sync schedule launchd --root ~/Library/Application\ Support/security-knowledge > ~/Library/LaunchAgents/local.security-knowledge.sync.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.security-knowledge.sync.plist
 
@@ -138,12 +140,12 @@ Run on the Mac from a clean checkout of `dev`. Record every command and result.
 
 ```sh
 python3 -m pip wheel . --no-deps --wheel-dir "$W"
-python3 -m venv "$V" && "$V/bin/pip" install "$W"/security_knowledge_core-*.whl
+python3 -m venv "$V" && "$V/bin/pip" install "$W"/security_knowledge_core-*.whl'[sync]'
 mkdir -p "$T" && cp -R tests "$T/" && cd "$T"
 "$V/bin/python" -m pip check
 "$V/bin/python" -m unittest discover -s tests -q
 R=$(mktemp -d)/knowledge
-"$V/bin/security-knowledge" sync run --root "$R"          # expect ok: all five sources updated
+"$V/bin/security-knowledge" sync run --root "$R"          # expect ok if all configured publisher feeds are reachable
 "$V/bin/security-knowledge" sync run --root "$R"          # expect ok: all unchanged, no new generation
 "$V/bin/security-knowledge" sync status --root "$R" --verify
 "$V/bin/security-knowledge" sync schedule launchd --root "$R" | plutil -lint -
@@ -151,8 +153,10 @@ R=$(mktemp -d)/knowledge
 curl -s http://127.0.0.1:8799/v1/references/CAPEC-66; kill %1
 ```
 
-Expected live counts are about 984 or more for CWE, 600 or more for CAPEC,
-867 for Enterprise ATT&CK 20.1, the current KEV `count`, and 666 for OWASP.
+Counts depend on the publisher releases retrieved. The v0.7.0 bundled OWASP
+projection contains 630 references from stable MASWE v1. Check the exact
+source revisions and per-family counts in the generation manifest; do not
+use historical counts as permanent acceptance thresholds.
 If python.org Python fails TLS on macOS, run its `Install Certificates.command`.
 Do not disable verification. Installing the launchd job is optional and is the
 operator's decision; the acceptance only needs `plutil -lint` to pass.

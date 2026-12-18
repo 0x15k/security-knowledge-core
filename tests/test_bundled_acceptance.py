@@ -32,7 +32,7 @@ class BundledAcceptanceTests(unittest.TestCase):
             self.assertEqual({row["source_id"] for row in report["results"]}, {"cwe", "owasp"})
             registry = build_registry()
             search = SQLiteReferenceSearch(path)
-            for source, identifier in (("cwe", "CWE-79"), ("owasp", "MASWE-0119")):
+            for source, identifier in (("cwe", "CWE-79"), ("owasp", "MASWE-0069")):
                 with self.subTest(source=source):
                     expected = registry.lookup(ReferenceQuery(identifier=identifier))
                     self.assertEqual(expected.status, "found")

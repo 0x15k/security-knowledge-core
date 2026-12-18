@@ -24,9 +24,14 @@ def cwe_records(path):
 
 def owasp_records(path):
     for record in load_records(path).values():
+        # Lookup exposes incident links from both endpoints. The graph store
+        # treats each supplied link as an assertion by that record, so publish
+        # a documented directional edge only from its source endpoint.
+        direct = tuple(link for link in record.relationships
+                       if link.source_id == record.identifier)
         links = tuple(KnowledgeRelation(source_id=record.identifier, target_id=key, relation="maps_to_cwe")
                       for key in record.cwe_ids)
-        yield record.model_copy(update={"relationships": record.relationships + links})
+        yield record.model_copy(update={"relationships": direct + links})
 
 
 def reference_loaders(config: ReferenceConfig, sources=None):

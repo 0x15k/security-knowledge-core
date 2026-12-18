@@ -4,9 +4,13 @@ Target: Capability-Driven Composable Architecture, local-first and distribution-
 
 The core owns public references and their provenance. It must not import MASVS-Tool, ShellHunter, device engines, private project stores or model clients. Public standards can be reused without centralizing product-specific policy or evidence.
 
+The tracked [source and provenance policy](SOURCE_POLICY.md) is the gate for
+publisher identity, snapshot metadata, relationship semantics and release
+claims. A downstream consumer's export is not a source of public knowledge.
+
 ## Existing implementation
 
-`contracts` defines the unchanged versioned reference schema (including mobile-domain wire compatibility). `cwe` implements the public reference provider and snapshot validation. `sync_cwe` adapts the existing archive builder and rollback implementation. `cli` is a thin composition boundary. The core now also exposes offline OWASP MAS, CAPEC and ATT&CK reference providers, native CVE and KEV records, explicit online OSV, NVD and EPSS providers, and a composed vulnerability profile. Product-specific mobile overlays remain owned by MASVS-Tool.
+`contracts` defines the unchanged versioned reference schema (including mobile-domain wire compatibility). `cwe` implements the public reference provider and snapshot validation. `sync_cwe` adapts the existing archive builder and rollback implementation. `cli` is a thin composition boundary. The core also exposes offline OWASP MAS, CAPEC and ATT&CK reference providers, native CVE and KEV records, explicit online OSV, NVD and EPSS providers, and a composed vulnerability profile. `owasp_official` projects pinned primary OWASP archives; `refresh_owasp` discovers and stages them without making network access part of lookup. Product-specific mobile overlays remain owned by MASVS-Tool.
 
 ## Source lineage
 
@@ -14,6 +18,11 @@ The core owns public references and their provenance. It must not import MASVS-T
 - `data/cwe_names.json`: MASVS-Tool backend/data/cwe_names.json, blob 22a9eb28623ebd1d45d01d0dfcb0675048ffc13a.
 - `sync_cwe.py`: adapted from MASVS-Tool scripts/build_cwe_names.py, blob b8a09cce344905374de2237382b72ab082b50e1c.
 - Source revision: bddeaf832dc701a7047eefdbf96431fb26865844.
+
+These bullets describe the initial code migration. The v0.7.0 OWASP bundled
+data instead comes from the three official archives identified in
+[SOURCE_POLICY.md](SOURCE_POLICY.md); each record carries an exact publisher
+file URL and each source archive has a digest in the projection metadata.
 
 ## Migration gate
 
@@ -27,7 +36,7 @@ No API server is necessary for local use. HTTP/MCP can be optional adapters afte
 
 ## Refresh orchestration
 
-`refresh` is a one-shot composition boundary over registered source refresh functions. The external scheduler owns timing and process lifetime; each provider owns its publication, version semantics and recovery. No daemon, network service or second storage engine is introduced. CWE and KEV are registered; failure isolation across multiple sources is tested with synthetic providers. The local publication lock does not imply distributed scheduling or exactly-once execution.
+`refresh` is a one-shot composition boundary over registered source refresh functions. The external scheduler owns timing and process lifetime; each provider owns its publication, version semantics and recovery. No daemon, network service or second storage engine is introduced. CWE, CAPEC, ATT&CK, KEV and official OWASP MAS are registered; failure isolation across multiple sources is tested with synthetic providers. The local publication lock does not imply distributed scheduling or exactly-once execution. Native CVE, OSV, NVD and EPSS bulk synchronization is not registered.
 
 ## Reference routing
 

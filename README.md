@@ -2,7 +2,13 @@
 
 Independent, local-first provider of public security references. MASVS-Tool and ShellHunter are consumers, never dependencies.
 
-## Current Core 0.1.0 status
+**Source rule:** knowledge comes from the primary publishers, never from a
+consumer's graph or database. The tracked [source and provenance policy](SOURCE_POLICY.md)
+lists every family, its current ingestion mode, required metadata, relationship
+semantics and release gate. Historical sections below describe the revision at
+which they were written; use that policy and [HANDOFF](HANDOFF.md) for current status.
+
+## Historical Core 0.1.0 status
 
 The SDK provides versioned public-reference lookup, bundled CWE/OWASP catalogs, explicit local CAPEC/ATT&CK ingestion, SQLite FTS5 search, opt-in local semantic and strict hybrid search with an optional persistent embedding cache, and read-only REST/MCP adapters. Native CVE, KEV, OSV, NVD and EPSS contracts remain separate from the reference catalog. Model inference and online source queries require explicit caller configuration; the default lookup does neither. The sections below record successive implementation increments and their original validation scope.
 
@@ -35,7 +41,7 @@ Long-lived providers represent an immutable snapshot; replace the provider to ob
 
 ## Provenance and migration
 
-Extracted from [MASVS-Tool bddeaf83](https://github.com/0x15k/masvs-tool/tree/bddeaf832dc701a7047eefdbf96431fb26865844). Contract and bundled snapshot copied unchanged; the existing archive builder is adapted for independent publication. See [architecture](ARCHITECTURE.md).
+The initial contract and CWE snapshot were extracted from [MASVS-Tool bddeaf83](https://github.com/0x15k/masvs-tool/tree/bddeaf832dc701a7047eefdbf96431fb26865844); this is historical code lineage, not an ongoing knowledge feed. The archive builder is adapted for independent publication. See [architecture](ARCHITECTURE.md).
 
 CWE data retains MITRE attribution and [terms of use](https://cwe.mitre.org/about/termsofuse.html). A digest records archive bytes, not a signature or independent proof of origin.
 
@@ -221,21 +227,39 @@ Reads a selected local [ATT&CK STIX 2.1 bundle](https://github.com/mitre-attack/
 
 ## OWASP MAS public references
 
-The bundled projection contains 666 public nodes and 1,349 public-to-public edges from the existing MASVS-Tool graph (source blob 6d7f40ff675e3b5aad9b38789b7af7649549ef5d). It retains upstream MASVS, MASWE and MASTG revisions, the graph generation date and the original source graph identity. Only allowlisted reference fields and eight public-to-public relationship types are copied. Product VULN bindings, escalation edges, automation policy, code metadata and local findings remain outside the core. The projection is not an independently refreshed copy of the official projects; the original OWASP repositories and their applicable licenses remain the source of attribution: [MASVS](https://github.com/OWASP/masvs), [MASWE](https://github.com/OWASP/maswe), [MASTG](https://github.com/OWASP/mastg). 
+The in-development v0.7.0 bundle contains 630 public nodes and 905 explicit
+edges projected directly from pinned official [MASVS](https://github.com/OWASP/masvs),
+[MASWE](https://github.com/OWASP/maswe) and [MASTG](https://github.com/OWASP/mastg)
+archives. It uses stable MASWE v1 IDs. The projection records each source
+commit, archive digest, license, generation time and exact record URL. Older
+v0.6.x artifacts contained a 666-node export from MASVS-Tool with pre-v1
+MASWE IDs; do not combine their identifiers with the new snapshot by string
+equality. The [source policy](SOURCE_POLICY.md) records exact pinned commits.
+Product findings and inferred relations remain outside the Core.
+
+![Official OWASP MASWE reference and sourced control relation in the installed Explorer](docs/images/owasp-official-explorer-macos.png)
+
+The screenshot is from the installed v0.7.0 candidate wheel on macOS ARM64;
+the [acceptance record](benchmarks/2026-12-17-official-owasp-provenance.json)
+contains the exact validation scope.
 
 ```python
 from security_knowledge_core.owasp import OwaspProvider
 from security_knowledge_core.contracts import ReferenceQuery
-result = OwaspProvider().lookup(ReferenceQuery(identifier="MASWE-0119"))
+result = OwaspProvider().lookup(ReferenceQuery(identifier="MASWE-0069"))
 ```
 
-Four focused tests and 38 available regressions passed in an isolated checkout with synthetic OWASP inputs. Actual source node identities, edge types and endpoint filtering were checked during export. Installed-package validation of the complete bundled projection, a reusable upstream refresh/export command, license review before redistribution, CLI routing, and consumer migration remain pending.
+Run `security-knowledge sync run --root ROOT --source owasp` with the optional
+`[sync]` extra to discover official release/commit revisions and refresh the
+snapshot. Identical revisions avoid archive downloads. Publication validates
+source identities and relationship endpoints and preserves the prior valid
+snapshot on failure. The base SDK performs no automatic network access.
 
 ## Unified offline reference registry
 
 ```sh
 security-knowledge CWE-79
-security-knowledge MASWE-0119
+security-knowledge MASWE-0069
 security-knowledge CAPEC-1 --capec-archive /path/to/capec.zip
 security-knowledge ATTACK-T1059-001 --attack-bundle /path/to/enterprise-attack.json
 ```
