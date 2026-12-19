@@ -9,8 +9,12 @@ from .contracts import KnowledgeRecord, KnowledgeSource, ReferenceFound, Referen
 MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
 
 
+SCHEMAS = ("cwe-name-snapshot/v1", "cwe-name-snapshot/v2")
+
+
 def validate_snapshot(data):
-    if not isinstance(data, dict) or data.get("schema") != "cwe-name-snapshot/v1":
+    """Validate a v1 (names) or v2 (names + MITRE Common-Name alternate terms) snapshot."""
+    if not isinstance(data, dict) or data.get("schema") not in SCHEMAS:
         raise ValueError("invalid CWE snapshot schema")
     names, source = data.get("names"), data.get("source")
     if not isinstance(names, dict) or not names or not isinstance(source, dict):
@@ -23,7 +27,20 @@ def validate_snapshot(data):
             raise ValueError("missing CWE snapshot provenance")
     if not re.fullmatch(r"[a-f0-9]{64}", source["sha256"]):
         raise ValueError("invalid archive digest")
+    if data["schema"] == "cwe-name-snapshot/v2":
+        common = data.get("common_names")
+        if not isinstance(common, dict) or any(
+                key not in names or not isinstance(value, str) or not value.strip()
+                for key, value in common.items()):
+            raise ValueError("invalid CWE common names")
+    elif "common_names" in data:
+        raise ValueError("common names require cwe-name-snapshot/v2")
     return data
+
+
+def common_names(data):
+    """MITRE Common-Name alternate terms of a validated snapshot (empty for v1)."""
+    return dict(data.get("common_names") or {})
 
 
 def load_snapshot(path=None):
@@ -42,6 +59,7 @@ class CweSnapshotProvider:
         try:
             data = load_snapshot(path)
             self._names = data["names"]
+            self._common = common_names(data)
             provenance = data["source"]
             self._source = KnowledgeSource(
                 name="MITRE CWE", uri=provenance["uri"], revision=provenance["revision"],
@@ -49,6 +67,7 @@ class CweSnapshotProvider:
             )
         except (OSError, ValueError, TypeError, RecursionError):
             self._names = None
+            self._common = {}
             self._source = None
 
     def lookup(self, query: ReferenceQuery):
@@ -62,6 +81,7 @@ class CweSnapshotProvider:
             return ReferenceMiss(identifier=identifier, status="not_found")
         return ReferenceFound(record=KnowledgeRecord(
             identifier=identifier, scope="public_reference", kind="weakness", title=title,
+            common_name=self._common.get(identifier[4:]),
             uri=f"https://cwe.mitre.org/data/definitions/{identifier[4:]}.html",
             source=self._source,
         ))

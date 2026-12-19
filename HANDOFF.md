@@ -1,5 +1,14 @@
 # Engineering handoff
 
+## 2026-12-19 — MAS front-matter facts and CWE Common-Name terms (consumers stop vendoring)
+
+- `owasp_mas.json` nodes now carry the public front-matter facts MASVS-Tool used to read from its own vendored graph: MASTG test `profiles`/`types`/`generation`, MASWE and MASTG-BEST `alias`, MASWE `profiles`, demo `test`/`code`/`demo_kind`, and the upstream `path`. Values were copied unchanged for the same 666 nodes from masvs-tool's `mas_graph.json` (`meta.source_graph`), which was built from the same pinned OWASP refs recorded in `meta.sources`; no node, edge or reference changed. Schema stays `owasp-mas-public/v1` (additive).
+- `owasp.load_projection()` returns the validated public graph (upstream node shape) so engines compose their product overlay on top instead of shipping a copy. Malformed optional fields or any non-public node fail closed.
+- `KnowledgeRecord` gains optional `alias`, `common_name`, `profiles`, `test_types`, `generation`; `knowledge-reference/v1` stays compatible.
+- CWE snapshot is `cwe-name-snapshot/v2`: the same 5.0 archive digest plus the 42 MITRE `Common-Name` alternate terms (`common_names`). `sync_cwe` now emits v2; v1 snapshots still load.
+- Not done here: `dev`'s official-archive builder (`owasp_official.py`, schema v2) does not yet emit these fields; it must before `dev` replaces `main`'s snapshot, or consumers lose profiles/types/aliases.
+- 193 unittest tests pass (Linux, Python 3.13).
+
 ## 2026-12-16 — SQLite FTS5 and installed-wheel acceptance
 
 - Runtime baseline: `3936fee54bf06ef14e95ed33d0770aef84cbee00`. Acceptance tests: `1cf7ee56b664f169d7d21607a5e0e6ffe28b5a0e`.
@@ -553,3 +562,17 @@ incremental rules, failure cases and acceptance gates, in
 [ROADMAP.md](ROADMAP.md#pending-native-bulk-sources). Keep the native contracts
 separate and keep reporting those four bulk sources as `unsupported` until
 their own official-feed tests pass.
+
+### Consolidating the public metadata changes into the official projection
+
+The merge preserves the dev 0.7.0 package version and the pinned official
+OWASP v2 archives. It carries profiles, types and aliases from those archives,
+not from the earlier downstream snapshot. Legacy v1 still loads. The public
+reader now preserves CWE IDs already stored with the CWE- prefix. No version
+pins in consumers were changed. The archive hashes, 630 nodes and 905
+upstream relation assertions were all checked before merging.
+
+Linux: external installed wheel, pip check passed; 196 Python tests ran (195
+passed, one skipped). Four Node checks passed. Building the wheel and running
+outside the checkout is necessary for the packaging test. The candidate does
+not certify consumer integration or the Mac hardware rendering gate.

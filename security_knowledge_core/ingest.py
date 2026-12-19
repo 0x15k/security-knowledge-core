@@ -6,7 +6,7 @@ from pathlib import Path
 from .attack import load_bundle
 from .capec import load_catalog
 from .contracts import KnowledgeRecord, KnowledgeRelation, KnowledgeSource
-from .cwe import load_snapshot
+from .cwe import common_names, load_snapshot
 from .graph import GraphStore, SQLiteGraphStore
 from .owasp import load_records
 from .registry import ReferenceConfig
@@ -14,10 +14,11 @@ from .registry import ReferenceConfig
 
 def cwe_records(path):
     data = load_snapshot(path)
-    provenance = data["source"]
+    provenance, common = data["source"], common_names(data)
     source = KnowledgeSource(name="MITRE CWE", uri=provenance["uri"], revision=provenance["revision"],
                              snapshot_at=provenance["snapshot_at"], archive_sha256=provenance["sha256"])
     return (KnowledgeRecord(identifier=f"CWE-{key}", scope="public_reference", kind="weakness", title=title,
+                            common_name=common.get(key),
                             uri=f"https://cwe.mitre.org/data/definitions/{key}.html", source=source)
             for key, title in data["names"].items())
 

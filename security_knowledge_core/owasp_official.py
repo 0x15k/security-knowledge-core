@@ -137,7 +137,8 @@ def build_projection(archives, refs, *, generated_at=None):
         platforms = _values(data.get("platform"))
         add(identifier, "maswe", path, kind="maswe", title=data.get("title"),
             category=path.split("/")[1], platforms=list(platforms),
-            statement=data.get("requirement"), status="current", cwe=list(cwes))
+            statement=data.get("requirement"), status="current", cwe=list(cwes),
+            alias=data.get("alias"), profiles=list(_values(data.get("profiles"))))
         for control in controls:
             if not MASVS_ID.fullmatch(control):
                 raise ValueError("invalid MASWE control mapping")
@@ -154,7 +155,10 @@ def build_projection(archives, refs, *, generated_at=None):
         if not isinstance(platform, str) or not isinstance(data.get("title"), str):
             raise ValueError("invalid MASTG metadata")
         add(identifier, "mastg", path, kind=kind, title=data["title"],
-            category=category, platform=platform, status=data.get("status", "current"))
+            category=category, platform=platform, status=data.get("status", "current"),
+            alias=data.get("alias"), profiles=list(_values(data.get("profiles"))),
+            types=list(_values(data.get("type"))),
+            generation=("v2" if path.startswith("tests-beta/") else "v1-deprecated") if kind == "test" else None)
         if kind == "test":
             for weakness in _values(data.get("maswe")):
                 if not MASWE_ID.fullmatch(weakness):
