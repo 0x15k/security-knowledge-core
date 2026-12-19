@@ -47,6 +47,14 @@ class KnowledgeRecord(_Contract):
     weakness: str | None = None
     lifecycle_status: str | None = None
     cwe_ids: tuple[str, ...] = ()
+    # Additive, optional public facts (knowledge-reference/v1 stays compatible):
+    # the upstream slug alias (MASWE/MASTG-BEST), the MITRE Common-Name alternate
+    # term (CWE), MAS testing profiles, MASTG test types and the MASTG generation.
+    alias: str | None = None
+    common_name: str | None = None
+    profiles: tuple[str, ...] = ()
+    test_types: tuple[str, ...] = ()
+    generation: str | None = None
     source: KnowledgeSource
     relationships: tuple[KnowledgeRelation, ...] = ()
 
