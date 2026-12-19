@@ -16,6 +16,17 @@ MAX_ARCHIVE_BYTES = 32 * 1024 * 1024
 MAX_XML_BYTES = 128 * 1024 * 1024
 
 
+def _common_name(weakness: ET.Element):
+    """The official Alternate Term tagged ``Common-Name`` (e.g. 'OS Command Injection')."""
+    for alternate in weakness.findall("./{*}Alternate_Terms/{*}Alternate_Term"):
+        roles = {(role.text or "").strip() for role in alternate.findall("./{*}Role")}
+        if "Common-Name" in roles:
+            term = alternate.findtext("./{*}Term")
+            if term and term.strip():
+                return term.strip()
+    return None
+
+
 def build_snapshot(archive: Path, *, source_uri: str) -> dict:
     with archive.open('rb') as stream:
         archive_bytes = stream.read(MAX_ARCHIVE_BYTES + 1)
@@ -32,15 +43,15 @@ def build_snapshot(archive: Path, *, source_uri: str) -> dict:
         or root.attrib.get("Name") != "CWE"
     ):
         raise ValueError("Expected an official CWE Weakness_Catalog archive")
-    names = {
-        entry.attrib["ID"]: entry.attrib["Name"]
-        for entry in root.findall("./{*}Weaknesses/{*}Weakness")
-    }
+    weaknesses = root.findall("./{*}Weaknesses/{*}Weakness")
+    names = {entry.attrib["ID"]: entry.attrib["Name"] for entry in weaknesses}
+    common = {entry.attrib["ID"]: term for entry in weaknesses
+              if (term := _common_name(entry)) is not None}
     if not names:
         raise ValueError("CWE archive contains no weakness names")
     revision, snapshot_at = root.attrib["Version"], root.attrib["Date"]
     return {
-        "schema": "cwe-name-snapshot/v1",
+        "schema": "cwe-name-snapshot/v2",
         "source": {
             "uri": source_uri,
             "revision": revision,
@@ -50,6 +61,7 @@ def build_snapshot(archive: Path, *, source_uri: str) -> dict:
             "terms": "https://cwe.mitre.org/about/termsofuse.html",
         },
         "names": {key: names[key] for key in sorted(names, key=int)},
+        "common_names": {key: common[key] for key in sorted(common, key=int)},
     }
 
 
