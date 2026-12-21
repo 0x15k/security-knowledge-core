@@ -10,6 +10,27 @@ from security_knowledge_core.sync_cwe import publish_snapshot, rollback_snapshot
 
 
 class CweTests(unittest.TestCase):
+    def test_bundled_common_names(self):
+        snapshot = load_snapshot()
+        self.assertEqual(snapshot["schema"], "cwe-name-snapshot/v2")
+        self.assertEqual(snapshot["common_names"]["78"], "OS Command Injection")
+        self.assertEqual(snapshot["common_names"]["89"], "SQL Injection")
+        self.assertEqual(snapshot["common_names"]["22"], "Path traversal")
+        self.assertNotIn("502", snapshot["common_names"])
+
+    def test_v1_and_v2_snapshots_load(self):
+        source = load_snapshot()["source"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.json"
+            v1 = {"schema": "cwe-name-snapshot/v1", "source": source,
+                  "names": {"78": "Fixture weakness"}}
+            path.write_text(json.dumps(v1))
+            self.assertEqual(load_snapshot(path), v1)
+            v2 = {**v1, "schema": "cwe-name-snapshot/v2",
+                  "common_names": {"78": "OS Command Injection"}}
+            path.write_text(json.dumps(v2))
+            self.assertEqual(load_snapshot(path), v2)
+
     def test_shared_reference_contract(self):
         provider = CweSnapshotProvider()
         for identifier in ("CWE-22", "CWE-78", "CWE-95", "CWE-502", "CWE-918", "CWE-1336"):

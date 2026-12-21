@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 from security_knowledge_core.cwe import load_snapshot
 from security_knowledge_core.refresh_cwe import refresh_release, release_url, download_release
-from security_knowledge_core.sync_cwe import rollback_snapshot
+from security_knowledge_core.sync_cwe import build_snapshot, rollback_snapshot
 
 
 def release(version, title="Fixture weakness"):
@@ -32,7 +32,30 @@ class RefreshTests(unittest.TestCase):
         kwargs = {"fetch": lambda _: raw, "expected_sha256": sha256(raw).hexdigest()}
         self.assertEqual(refresh_release("5.0", self.path, **kwargs)["status"], "updated")
         self.assertEqual(refresh_release("5.0", self.path, **kwargs)["status"], "unchanged")
-        self.assertEqual(load_snapshot(self.path)["source"]["uri"], release_url("5.0"))
+        snapshot = load_snapshot(self.path)
+        self.assertEqual(snapshot["schema"], "cwe-name-snapshot/v2")
+        self.assertEqual(snapshot["common_names"], {})
+        self.assertEqual(snapshot["source"]["uri"], release_url("5.0"))
+
+    def test_common_name_overlay_from_alternate_terms(self):
+        xml = ('<Weakness_Catalog Name="CWE" Version="5.0" Date="2026-01-01">'
+               '<Weaknesses>'
+               '<Weakness ID="78" Name="Improper Neutralization of Special Elements">'
+               '<Alternate_Terms>'
+               '<Alternate_Term><Term>Ignored alias</Term><Role>Other</Role></Alternate_Term>'
+               '<Alternate_Term><Term> OS Command Injection </Term><Role>Common-Name</Role></Alternate_Term>'
+               '<Alternate_Term><Term>Later alias</Term><Role>Common-Name</Role></Alternate_Term>'
+               '</Alternate_Terms></Weakness>'
+               '<Weakness ID="79" Name="Fixture without alias" />'
+               '</Weaknesses></Weakness_Catalog>')
+        archive_path = self.path.with_suffix(".zip")
+        with ZipFile(archive_path, "w") as archive:
+            archive.writestr("cwe.xml", xml)
+        snapshot = build_snapshot(archive_path, source_uri=release_url("5.0"))
+        self.assertEqual(snapshot["schema"], "cwe-name-snapshot/v2")
+        self.assertEqual(snapshot["common_names"], {"78": "OS Command Injection"})
+        self.assertEqual(snapshot["names"]["79"], "Fixture without alias")
+        self.assertNotIn("79", snapshot["common_names"])
 
     def test_failures_keep_snapshot(self):
         refresh_release("5.0", self.path, fetch=release)

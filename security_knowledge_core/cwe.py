@@ -10,7 +10,9 @@ MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
 
 
 def validate_snapshot(data):
-    if not isinstance(data, dict) or data.get("schema") != "cwe-name-snapshot/v1":
+    if not isinstance(data, dict) or data.get("schema") not in {
+        "cwe-name-snapshot/v1", "cwe-name-snapshot/v2",
+    }:
         raise ValueError("invalid CWE snapshot schema")
     names, source = data.get("names"), data.get("source")
     if not isinstance(names, dict) or not names or not isinstance(source, dict):
@@ -18,6 +20,13 @@ def validate_snapshot(data):
     for key, value in names.items():
         if not re.fullmatch(r"[1-9][0-9]*", key) or not isinstance(value, str) or not value.strip():
             raise ValueError("invalid CWE name")
+    if data["schema"] == "cwe-name-snapshot/v2":
+        common_names = data.get("common_names")
+        if not isinstance(common_names, dict):
+            raise ValueError("invalid CWE common names")
+        for key, value in common_names.items():
+            if key not in names or not isinstance(value, str) or not value.strip():
+                raise ValueError("invalid CWE common name")
     for key in ("uri", "revision", "snapshot_at", "sha256", "copyright", "terms"):
         if not isinstance(source.get(key), str) or not source[key].strip():
             raise ValueError("missing CWE snapshot provenance")
