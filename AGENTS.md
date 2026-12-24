@@ -27,7 +27,7 @@ tokens), so the repository and one shared log are the only session they share.
    push them there instead.
 3. **Start.** `git fetch origin && git switch dev && git pull --ff-only`
    (or the task's `wip/` branch). Then read the newest entries of the shared
-   log, `docs/AGENT_SYNC.md` in `0x15k/masvs-tool` on `dev`, and pick
+   log, `HANDOFF.md` in `0x15k/masvs-tool` on `dev`, and pick
    up what the previous agent left open instead of starting over.
 4. **While working.** Commit and push after each finished step, with small,
    focused commits and English messages. Never leave work only in the working
